@@ -110,7 +110,7 @@ function render() {
   const base=selected?summary.byZone[selected].processed:summary.received;
   const unit=selected?'leituras':'recebidos';
   const rate=value=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(base?value/base*10_000:0);
-  const accuracyDelta=diagnostics.accuracyDeltaPP;
+  const accuracyDelta=Math.round(diagnostics.accuracyDeltaPP*100)/100;
   $('#kpi-alerts-sub').textContent=`${rate(summary.alerts)} por 10 mil ${unit}`;
   $('#kpi-losses-sub').textContent=`${rate(summary.confirmed)} por 10 mil ${unit}`;
   $('#kpi-accuracy-sub').textContent=`${accuracyDelta>0?'+':''}${accuracyDelta.toFixed(2).replace('.',',')} p.p. vs janela anterior`;
