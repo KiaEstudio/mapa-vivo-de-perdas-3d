@@ -164,12 +164,13 @@ export function getPriorities(summary) {
     const rate=data.processed?data.confirmed/data.processed*10_000:0;
     const reference=zone.lossRate*10_000;
     const ratio=reference?rate/reference:0;
-    const level=data.confirmed>=5&&ratio>=1.28?'critical':data.confirmed>=2&&ratio>=.9?'attention':'normal';
+    const score=data.confirmed*Math.max(.5,ratio);
+    const level=score>=18||data.confirmed>=5&&ratio>=1.28?'critical':score>=5?'attention':'normal';
     const [stationId,hotspot]=Object.entries(data.stations).sort((a,b)=>b[1].confirmed-a[1].confirmed||b[1].alerts-a[1].alerts)[0];
     const [cause,causeCount]=Object.entries(data.causes).sort((a,b)=>b[1]-a[1])[0];
     return {id:zone.id,name:zone.name,level,rate,reference,confirmed:data.confirmed,alerts:data.alerts,
-      stationId,hotspot,hotspotName:hotspot.name,cause,causeCount,score:data.confirmed*Math.max(.5,ratio)};
-  }).sort((a,b)=>b.score-a.score||b.confirmed-a.confirmed);
+      stationId,hotspot,hotspotName:hotspot.name,cause,causeCount,score};
+  }).sort((a,b)=>({critical:2,attention:1,normal:0}[b.level]-{critical:2,attention:1,normal:0}[a.level])||b.score-a.score||b.confirmed-a.confirmed);
 }
 
 export function getPareto(summary,zoneId=null) {

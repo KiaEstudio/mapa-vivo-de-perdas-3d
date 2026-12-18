@@ -33,7 +33,7 @@ const causeActions={
 };
 
 const owners={receiving:'Supervisão de recebimento',conveyor:'Liderança de triagem',backlog:'Inventário',dispatch:'Supervisão de expedição',destination:'Equipe de entregas'};
-const levels={critical:'Prioritária',attention:'Atenção',normal:'Monitorar'};
+const levels={critical:'Prioritária',attention:'Atenção',normal:'No padrão'};
 const nextStatus={new:'working',working:'resolved',resolved:'new'};
 const buttonLabel={new:'Iniciar análise',working:'Marcar tratada',resolved:'Reabrir'};
 const statusLabel={new:'A iniciar',working:'Em análise',resolved:'Tratada na demo'};
@@ -41,22 +41,28 @@ const statusLabel={new:'A iniciar',working:'Em análise',resolved:'Tratada na de
 export function renderActionQueue(summary,statuses,onSelect,onStatus,showAll=false,onMore) {
   const priorities=getPriorities(summary),visible=showAll?priorities:priorities.slice(0,3);
   $('#action-queue').innerHTML=visible.map((item,index)=>{
-    const status=statuses[item.id]||'new';
+    const zone=ZONES.find(row=>row.id===item.id);
+    const key=`${item.id}-${item.stationId}-${zone.causes.indexOf(item.cause)}`;
+    const saved=statuses[key]||{status:'new',count:0};
+    // A new confirmed occurrence reopens a locally completed demonstration case.
+    const caseCount=item.hotspot.causes[item.cause];
+    if(saved.status==='resolved'&&caseCount>saved.count)statuses[key]={status:'new',count:caseCount};
+    const status=statuses[key]?.status||'new';
     const suggestedHours=item.level==='critical'?2:item.level==='attention'?4:8;
     const next=nextStatus[status];
     return `<article class="action-item ${item.level} ${status==='resolved'?'resolved':''}">
       <div class="action-rank">${String(index+1).padStart(2,'0')}</div>
       <div class="action-body"><div class="action-tags"><span class="priority-tag ${item.level}">${levels[item.level]}</span><span class="action-state">${statusLabel[status]}</span></div>
         <h4>${escapeHTML(item.name)} <span>/ ${escapeHTML(item.hotspotName)}</span></h4>
-        <p><b>${formatNumber(item.confirmed)} confirmações</b> na área · ${formatNumber(item.hotspot.confirmed)} no ponto · causa principal: ${escapeHTML(item.cause)}</p>
+        <p><b>${formatNumber(item.confirmed)} confirmações</b> na área · ${formatNumber(item.hotspot.confirmed)} no ponto · causa principal da área: ${escapeHTML(item.cause)}</p>
         <small>Investigar: ${escapeHTML(causeActions[item.cause]||actions[item.id])}</small></div>
       <div class="action-evidence"><b>${decimal(item.rate)} / 10 mil</b><span>referência sintética ${decimal(item.reference)}</span><span>${formatNumber(item.alerts)} alertas na área</span></div>
       <div class="action-owner"><span>RESPONSÁVEL SUGERIDO</span><b>${owners[item.id]}</b><small>Prazo sugerido: ${suggestedHours} h</small></div>
-      <div class="action-buttons"><button data-action-zone="${item.id}" class="action-outline">Ver área ↗</button><button data-action-status="${item.id}" data-next="${next}" class="action-primary">${buttonLabel[status]}</button></div>
+      <div class="action-buttons"><button data-action-zone="${item.id}" data-action-station="${item.stationId}" class="action-outline">Ver ponto ↗</button><button data-action-status="${key}" data-next="${next}" data-count="${caseCount}" class="action-primary">${buttonLabel[status]}</button></div>
     </article>`;
   }).join('')+(!showAll?'<button class="action-more" id="action-more">Ver as 5 áreas da fila ↓</button>':'<button class="action-more" id="action-more">Mostrar apenas as 3 prioritárias ↑</button>');
-  $('#action-queue').querySelectorAll('[data-action-zone]').forEach(el=>el.addEventListener('click',()=>onSelect(el.dataset.actionZone)));
-  $('#action-queue').querySelectorAll('[data-action-status]').forEach(el=>el.addEventListener('click',()=>onStatus(el.dataset.actionStatus,el.dataset.next)));
+  $('#action-queue').querySelectorAll('[data-action-zone]').forEach(el=>el.addEventListener('click',()=>onSelect(el.dataset.actionZone,el.dataset.actionStation)));
+  $('#action-queue').querySelectorAll('[data-action-status]').forEach(el=>el.addEventListener('click',()=>onStatus(el.dataset.actionStatus,el.dataset.next,Number(el.dataset.count))));
   $('#action-more').addEventListener('click',onMore);
 }
 

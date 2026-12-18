@@ -46,7 +46,8 @@ test('Priority ranks trace back to the synthetic area and its highest-concentrat
     assert.equal(item.rate,area.confirmed/area.processed*10_000);
     assert.ok(['critical','attention','normal'].includes(item.level));
   }
-  assert.ok(priorities.every((row,index)=>index===0||priorities[index-1].score>=row.score));
+  const level={critical:2,attention:1,normal:0};
+  assert.ok(priorities.every((row,index)=>index===0||level[priorities[index-1].level]>level[row.level]||level[priorities[index-1].level]===level[row.level]&&priorities[index-1].score>=row.score));
 });
 
 test('Time windows and forecast keep expected independent scopes',()=>{

@@ -47,7 +47,7 @@
             <div id="scene" class="scene-canvas" role="img" aria-label="Planta isométrica tridimensional interativa da operação logística"></div>
             <div class="scene-vignette"></div><div id="zone-markers" class="zone-markers" aria-label="Selecionar área da planta"></div><div id="station-markers" class="station-markers" aria-label="Pontos da área selecionada"></div>
             <div class="scene-hint"><span class="hint-icon">✥</span> Arraste para girar · role para aproximar · clique nas áreas</div>
-            <div class="scene-legend"><span><i class="legend-dot green"></i> Baixa</span><span><i class="legend-dot yellow"></i> Atenção</span><span><i class="legend-dot red"></i> Prioritária</span></div>
+            <div class="scene-legend"><span><i class="legend-dot green"></i> No padrão</span><span><i class="legend-dot yellow"></i> Atenção</span><span><i class="legend-dot red"></i> Prioritária</span></div>
             <div id="zone-inspector" class="zone-inspector hidden" aria-live="polite"></div>
           </section>
 
@@ -60,7 +60,7 @@
         <section class="station-board" aria-label="Pontos operacionais"><div class="station-board-heading"><div><span class="eyebrow">ONDE ACONTECE</span><h2 id="station-board-title">Pontos com maior concentração</h2></div><p id="station-board-note">Selecione um ponto para ver seu contexto na planta.</p></div><div id="station-board-list" class="station-board-list"></div><p class="station-method">As ocorrências são distribuídas entre pontos fictícios e conciliam com os totais de cada área. Os nomes e posições são ilustrativos.</p></section>
 
         <div class="bottom-grid">
-          <section class="trend-card"><div class="panel-heading"><div><span class="eyebrow">MONITORAMENTO</span><h2 id="trend-title">PERDAS · ÚLTIMAS 24 H</h2></div><span class="window-pill" id="window-pill">24 H</span></div><div class="trend-body"><div id="trend-chart" class="trend-chart" role="img" aria-label="Gráfico de tendência de perdas"></div><div class="trend-summary"><span>Volume recebido</span><strong id="volume-value">--</strong><small>remessas simuladas</small><div class="summary-divider"></div><span>Perdas no período</span><strong id="trend-loss-total" class="coral">--</strong></div></div></section>
+          <section class="trend-card"><div class="panel-heading"><div><span class="eyebrow">MONITORAMENTO</span><h2 id="trend-title">PERDAS · ÚLTIMAS 24 H</h2></div><span class="window-pill" id="window-pill">24 H</span></div><div class="trend-body"><div id="trend-chart" class="trend-chart" role="img" aria-label="Gráfico de tendência de perdas"></div><div class="trend-summary"><span id="volume-label">Volume recebido</span><strong id="volume-value">--</strong><small id="volume-unit">remessas simuladas</small><div class="summary-divider"></div><span>Perdas no período</span><strong id="trend-loss-total" class="coral">--</strong></div></div></section>
           <section class="activity-card"><div class="panel-heading"><div><span class="eyebrow">FLUXO AO VIVO</span><h2>EVENTOS RECENTES</h2></div><span class="activity-pulse"></span></div><div id="activity-list" class="activity-list"></div><p class="panel-footnote">Simulação acelerada. Nenhum dado real ou conexão com operação.</p></section>
         </div>
         </div>

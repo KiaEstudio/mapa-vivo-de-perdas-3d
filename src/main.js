@@ -40,7 +40,7 @@ function renderMarkers(summary,priorities) {
   holder.innerHTML=ZONES.map(zone=>{
     const item=priorities.find(row=>row.id===zone.id);
     const status=item.level==='critical'?'danger':item.level==='attention'?'warn':'normal';
-    const label=item.level==='critical'?'prioritária':item.level==='attention'?'atenção':'baixa';
+    const label=item.level==='critical'?'prioritária':item.level==='attention'?'atenção':'no padrão';
     return `<button class="zone-marker ${status} ${zone.id===selected?'selected':''}" data-zone="${zone.id}" aria-label="Selecionar ${escapeHTML(zone.name)}: ${formatNumber(item.confirmed)} perdas, prioridade ${label}" title="${escapeHTML(zone.name)} · ${formatNumber(item.confirmed)} perdas · ${item.rate.toFixed(1).replace('.',',')} por 10 mil leituras"><span class="marker-beacon"></span><span class="marker-label">${escapeHTML(zone.name.toUpperCase())}<b>${formatNumber(item.confirmed)}</b></span></button>`;
   }).join('');
   holder.querySelectorAll('[data-zone]').forEach(el=>el.addEventListener('click',()=>selectZone(el.dataset.zone)));
@@ -73,7 +73,7 @@ function positionMarkers() {
   if(selected){
     const zone=ZONES.find(row=>row.id===selected);
     for(const station of zone.stations){
-      const marker=$(`[data-station="${station.id}"]`),point=plant.project(station.position,station.anchor);
+      const marker=$(`#station-markers [data-station="${station.id}"]`),point=plant.project(station.position,station.anchor);
       if(!marker||!point)continue;
       marker.style.display=point.visible?'':'none';
       marker.style.left=`${Math.min(width-36,Math.max(32,point.x))}px`;
@@ -113,7 +113,7 @@ function renderFocus(priorities){
   $('#focus-strip').dataset.level=top.level;
   $('#focus-level').textContent=top.level==='critical'?'PRIORITÁRIA':top.level==='attention'?'ATENÇÃO':'MONITORAMENTO';
   $('#focus-heading').textContent=`${top.name} · ${top.hotspotName}`;
-  $('#focus-detail').textContent=`${formatNumber(top.confirmed)} confirmações na área, ${formatNumber(top.hotspot.confirmed)} neste ponto · ${top.cause} · ${top.rate.toFixed(1).replace('.',',')} / 10 mil leituras`;
+  $('#focus-detail').textContent=`${formatNumber(top.confirmed)} confirmações na área, ${formatNumber(top.hotspot.confirmed)} neste ponto · causa na área: ${top.cause} · ${top.rate.toFixed(1).replace('.',',')} / 10 mil leituras`;
   $('#focus-cta').dataset.zone=top.id;
   $('#focus-cta').dataset.station=top.stationId;
 }
@@ -161,13 +161,15 @@ function render() {
   $('#kpi-accuracy').textContent=formatPercent(summary.accuracy);
   $('#kpi-forecast').textContent=formatNumber(forecast.projected);
   $('#kpi-forecast-sub').textContent=`faixa ${formatNumber(forecast.low)}–${formatNumber(forecast.high)} · simulação`;
-  $('#volume-value').textContent=formatNumber(summary.received);
+  $('#volume-label').textContent=selected?'Leituras da área':'Volume recebido';
+  $('#volume-value').textContent=formatNumber(selected?summary.byZone[selected].processed:summary.received);
+  $('#volume-unit').textContent=selected?'leituras esperadas':'remessas simuladas';
   $('#trend-loss-total').textContent=formatNumber(summary.confirmed);
   $('#scene-updated').textContent=`Atualizado ${hourTime(state.updatedAt)}`;
   $('#updated-footer').textContent=dateTime(state.updatedAt);
   renderMarkers(all,priorities);renderStationMarkers(all);renderInspector(summary);renderFocus(priorities);renderStationBoard(all);renderPareto(summary);renderTree(summary);renderTrend(summary);renderActivity();
   const diagnostics=renderAnalysis(state.records,windowHours,selected,setZone);
-  renderActionQueue(all,actionStatuses,id=>{setZone(id);setView('mapa');},(id,next)=>{actionStatuses[id]=next;render();},showAllActions,()=>{showAllActions=!showAllActions;render();});
+  renderActionQueue(all,actionStatuses,(id,station)=>{selectStation(id,station);setView('mapa');},(key,next,count)=>{actionStatuses[key]={status:next,count};render();},showAllActions,()=>{showAllActions=!showAllActions;render();});
   const base=selected?summary.byZone[selected].processed:summary.received;
   const unit=selected?'leituras':'recebidos';
   const rate=value=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(base?value/base*10_000:0);
