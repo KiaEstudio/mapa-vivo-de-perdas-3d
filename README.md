@@ -23,7 +23,7 @@ O build é salvo em `docs/`. O site utiliza caminhos relativos e pode ser public
 ## O que a demonstração faz
 
 - Planta WebGL com câmera giratória, zoom, carrinhos, trabalhadores estilizados, esteiras e caixas animadas. Clique nos marcadores ou na planta para selecionar uma área.
-- Em navegadores sem WebGL, a planta conceitual aparece como referência com marcadores clicáveis; os indicadores continuam funcionando.
+- Em navegadores sem WebGL, uma versão limpa da planta aparece com marcadores clicáveis; os indicadores continuam funcionando.
 - Recebimento, esteiras, backup/backlog, expedição e destino final. A seleção filtra KPIs, tendências, Pareto de causas e árvore.
 - Série sintética reproduzível de 30 dias em intervalos de uma hora. A cada atualização são acrescentadas remessas, alertas e confirmações simuladas.
 - Perdas confirmadas por área têm causas mutuamente exclusivas. O total do Pareto por área e por causa concilia com a árvore e com o KPI.
@@ -40,6 +40,7 @@ O build é salvo em `docs/`. O site utiliza caminhos relativos e pode ser public
 | `src/main.js` | Painéis, interação e atualização |
 | `src/style.css` | Layout responsivo |
 | `public/reference-layout.png` | Layout conceitual de referência |
+| `public/plant-fallback.png` | Planta ilustrada para navegadores sem WebGL |
 | `docs/` | Build estático para GitHub Pages |
 
 Uma integração futura exigiria uma API autenticada, definições aprovadas de perda e atribuição, auditoria de deduplicação e indicadores de frescor da origem. O simulador não contém credenciais nem dados operacionais.
