@@ -100,6 +100,9 @@ export function createPlant(container,{onSelect}) {
   try {renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});} catch(err) {
     // Pages can be opened in embedded browsers without WebGL. Keep the physical
     // layout and all analytical interactions available in that environment.
+    container.setAttribute('aria-label','Planta isométrica ilustrada com áreas selecionáveis');
+    const hint=container.parentElement.querySelector('.scene-hint');
+    if(hint)hint.innerHTML='<span class="hint-icon">✥</span> Clique nos marcadores para investigar cada área';
     container.innerHTML='<svg viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%" aria-label="Planta de referência navegável"><image href="./plant-fallback.png" x="0" y="0" width="1672" height="941"/></svg><div style="position:absolute;left:15px;top:71px;background:#0b1729d9;border:1px solid #46617a;border-radius:6px;padding:5px 8px;color:#b8c8d8;font-size:10px">Visualização de referência · selecione uma área</div>';
     const anchors=[[-25,.195,.37],[-9,.378,.39],[5,.546,.36],[20,.726,.33],[35,.926,.34]];
     return {setSelection(){},update(){},reset(){},project(position){
