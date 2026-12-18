@@ -1,0 +1,44 @@
+# Mapa Vivo de Perdas 3D
+
+Dashboard demonstrativo de uma operação logística com planta 3D navegável, Pareto, árvore de perdas, tendências e projeção mensal. A interface usa o layout conceitual aprovado como referência e inclui um botão para comparar a referência à cena interativa.
+
+**Todos os dados são fictícios.** O projeto não consulta nenhuma operação, conta, planilha ou API externa. A atualização a cada 2,4 segundos é uma simulação acelerada no navegador, visivelmente identificada na interface. A simulação pausa ao clicar em `Ⅱ` e reinicia a série histórica a cada recarregamento da página.
+
+## Usar localmente
+
+```bash
+npm ci
+npm run dev
+```
+
+Abra o endereço exibido pelo Vite. Para produzir a versão estática do GitHub Pages:
+
+```bash
+npm test
+npm run build
+```
+
+O build é salvo em `docs/`. O site utiliza caminhos relativos e pode ser publicado no GitHub Pages a partir de `main` / `docs`.
+
+## O que a demonstração faz
+
+- Planta WebGL com câmera giratória, zoom, carrinhos, trabalhadores estilizados, esteiras e caixas animadas. Clique nos marcadores ou na planta para selecionar uma área.
+- Recebimento, esteiras, backup/backlog, expedição e destino final. A seleção filtra KPIs, tendências, Pareto de causas e árvore.
+- Série sintética reproduzível de 30 dias em intervalos de uma hora. A cada atualização são acrescentadas remessas, alertas e confirmações simuladas.
+- Perdas confirmadas por área têm causas mutuamente exclusivas. O total do Pareto por área e por causa concilia com a árvore e com o KPI.
+- Acurácia = leituras corretas / leituras esperadas no período escolhido. Volume recebido = remessas que ingressaram no fluxo, contado uma vez.
+- Alertas recentes e perdas confirmadas são fluxos distintos. Confirmações podem corresponder a coortes mais antigas, de acordo com a regra ilustrativa de 15 dias.
+- A projeção mensal extrapola a média diária de confirmações dos últimos sete dias sobre o mês restante, com faixa ilustrativa de ±14%. Ela não é um modelo preditivo treinado e não deve orientar decisões reais.
+
+## Estrutura
+
+| Caminho | Responsabilidade |
+| --- | --- |
+| `src/data.js` | Gerador de dados e cálculos analíticos |
+| `src/scene.js` | Cena 3D com Three.js |
+| `src/main.js` | Painéis, interação e atualização |
+| `src/style.css` | Layout responsivo |
+| `public/reference-layout.png` | Layout conceitual de referência |
+| `docs/` | Build estático para GitHub Pages |
+
+Uma integração futura exigiria uma API autenticada, definições aprovadas de perda e atribuição, auditoria de deduplicação e indicadores de frescor da origem. O simulador não contém credenciais nem dados operacionais.
