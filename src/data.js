@@ -8,6 +8,7 @@ export const ZONES = [
 ];
 
 const HOUR = 3_600_000;
+const HISTORY_HOURS = 1_440; // 60 days support a previous, equally sized 30-day window.
 const int = (v) => Math.max(0, Math.round(v));
 export const formatNumber = (value) => new Intl.NumberFormat('pt-BR').format(value);
 export const formatPercent = (value) => new Intl.NumberFormat('pt-BR', {style:'percent',minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
@@ -61,7 +62,7 @@ export function createSimulator(now=Date.now(), seed=1612) {
   const endHour = Math.floor(now/HOUR)*HOUR;
   const rng = mulberry32(seed ^ Math.floor(endHour/HOUR));
   const records = [];
-  for(let i=719;i>=0;i--) {
+  for(let i=HISTORY_HOURS-1;i>=0;i--) {
     const time=endHour-i*HOUR;
     records.push(makeRecord(time,hourlyVolume(time,rng),rng));
   }
@@ -78,13 +79,14 @@ export function simulateTick(state,now=Date.now()) {
   const currentHour=Math.floor(now/HOUR)*HOUR;
   if(records[records.length-1].time!==currentHour) {
     records.push(makeRecord(currentHour,0,rng));
-    records.shift();
+    if(records.length>HISTORY_HOURS)records.shift();
   }
   const increment=22+Math.floor(rng()*32);
   const add=makeRecord(currentHour,increment,rng);
   const record=records[records.length-1];
   record.volume+=increment;
   let newAlerts=0,newLosses=0;
+  const changed=[];
   for(const zone of ZONES) {
     const target=record.zoneData[zone.id];
     const src=add.zoneData[zone.id];
@@ -92,10 +94,11 @@ export function simulateTick(state,now=Date.now()) {
     for(const cause of zone.causes) target.causes[cause]+=src.causes[cause];
     newAlerts+=src.alerts;
     newLosses+=src.confirmed;
+    changed.push({zone,alerts:src.alerts,confirmed:src.confirmed});
   }
-  const hotZone=ZONES[Math.floor(rng()*ZONES.length)];
   const type=newLosses>0?'loss':newAlerts>0?'alert':'volume';
-  const message=type==='loss'?`${hotZone.name}: investigação confirmada (+${newLosses})`:type==='alert'?`${hotZone.name}: ${newAlerts} alerta(s) no fluxo`:`Recebimento: +${increment} remessas processadas`;
+  const hotZone=changed.find(row=>type==='loss'?row.confirmed>0:row.alerts>0);
+  const message=type==='loss'?`${hotZone.zone.name}: investigação confirmada (+${hotZone.confirmed})`:type==='alert'?`${hotZone.zone.name}: ${hotZone.alerts} alerta(s) no fluxo`:`Recebimento: +${increment} remessas processadas`;
   activity.unshift({type,message,time:now});
   activity.length=Math.min(4,activity.length);
   state.sequence++;
@@ -150,4 +153,35 @@ export function getForecast(records,zoneId=null,now=Date.now()) {
   const remainingDays=Math.max(0,(end.getTime()-now)/86_400_000);
   const projected=int(realized+dailyRate*remainingDays);
   return {realized,projected,low:int(projected*.86),high:int(projected*1.14),dailyRate};
+}
+
+// Comparisons use adjacent windows of identical length. A total across stages is
+// an event density, not a probability that one shipment will be lost.
+export function getDiagnostics(records,hours=24,zoneId=null) {
+  const priorRecords=records.slice(-2*hours,-hours);
+  const allCurrent=aggregate(records,hours);
+  const allPrevious=aggregate(priorRecords,hours);
+  const current=zoneId?aggregate(records,hours,zoneId):allCurrent;
+  const previous=zoneId?aggregate(priorRecords,hours,zoneId):allPrevious;
+  const denominator=zoneId?current.byZone[zoneId].processed:current.received;
+  const previousDenominator=zoneId?previous.byZone[zoneId].processed:previous.received;
+  const incidence=denominator?current.confirmed/denominator*10_000:0;
+  const previousIncidence=previousDenominator?previous.confirmed/previousDenominator*10_000:0;
+  const relativeChange=previous.confirmed?(current.confirmed-previous.confirmed)/previous.confirmed:null;
+  let cumulative=0;
+  const pareto=getPareto(current,zoneId).map(row=>{
+    cumulative+=row.count;
+    const previousCount=zoneId?previous.byZone[zoneId].causes[row.name]:previous.byZone[row.id].confirmed;
+    return {...row,previousCount,cumulativeShare:current.confirmed?cumulative/current.confirmed:0};
+  });
+  const rows=ZONES.map(zone=>{
+    const item=allCurrent.byZone[zone.id];
+    const prior=allPrevious.byZone[zone.id];
+    return {id:zone.id,name:zone.name,confirmed:item.confirmed,previous:prior.confirmed,
+      alerts:item.alerts,accuracy:item.processed?item.matched/item.processed:1,
+      processed:item.processed,incidence:item.processed?item.confirmed/item.processed*10_000:0};
+  });
+  return {current,previous,incidence,previousIncidence,relativeChange,
+    accuracyDeltaPP:(current.accuracy-previous.accuracy)*100,pareto,rows,
+    top:pareto[0]||null,potentialAvoided:Math.round((pareto[0]?.count||0)*.2)};
 }

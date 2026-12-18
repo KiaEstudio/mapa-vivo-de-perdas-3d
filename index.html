@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#081321" />
+    <meta name="theme-color" content="#f3f6f9" />
     <meta name="description" content="Mapa Vivo de Perdas 3D. Demonstração logística com planta interativa, árvore de perdas, Pareto e projeção." />
     <title>Mapa Vivo de Perdas 3D | Demonstração</title>
+    <script>try{document.documentElement.dataset.theme=localStorage.getItem('loss-map-theme')==='dark'?'dark':'light'}catch{}</script>
   </head>
   <body>
     <div id="app">
@@ -24,18 +25,20 @@
           <div class="header-actions">
             <span class="live-pill"><span class="live-dot"></span><span id="live-label">SIMULANDO AGORA</span></span>
             <label class="period-select-wrap" for="period-select"><span>◷</span><select id="period-select" aria-label="Período analisado"><option value="24">Últimas 24 h</option><option value="168">Últimos 7 dias</option><option value="720">Últimos 30 dias</option></select></label>
+            <button class="theme-toggle" id="theme-toggle" aria-label="Ativar modo escuro" title="Alternar tema"><span id="theme-icon" aria-hidden="true">☾</span><span id="theme-label">Modo escuro</span></button>
             <button class="icon-button" id="pause-button" aria-label="Pausar simulação" title="Pausar ou continuar simulação">Ⅱ</button>
             <button class="icon-button" id="concept-button" aria-label="Ver layout de referência" title="Ver layout de referência">⛶</button>
           </div>
         </header>
 
         <section class="kpi-row" aria-label="Indicadores principais">
-          <article class="kpi-card"><div class="kpi-icon alert-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 45 42H3L24 5Z"/><path d="M24 18v11m0 6v.5"/></svg></div><div class="kpi-copy"><span>Alertas detectados</span><strong id="kpi-alerts">--</strong><small>na janela selecionada</small></div><div class="kpi-spark spark-orange" aria-hidden="true">⌁</div></article>
-          <article class="kpi-card"><div class="kpi-icon loss-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 43 14v21L24 45 5 35V14L24 4Z M5 14l19 10 19-10M24 24v21M15 9l20 10"/></svg></div><div class="kpi-copy"><span>Perdas confirmadas</span><strong id="kpi-losses">--</strong><small>uma vez por remessa</small></div><div class="kpi-spark spark-red" aria-hidden="true">⌁</div></article>
-          <article class="kpi-card"><div class="kpi-icon accuracy-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="4"/><path d="M24 2v11m0 22v11M2 24h11m22 0h11"/></svg></div><div class="kpi-copy"><span>Acurácia das leituras</span><strong id="kpi-accuracy">--</strong><small>leituras corretas / esperadas</small></div><div class="kpi-spark spark-teal" aria-hidden="true">⌁</div></article>
+          <article class="kpi-card"><div class="kpi-icon alert-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 45 42H3L24 5Z"/><path d="M24 18v11m0 6v.5"/></svg></div><div class="kpi-copy"><span>Alertas detectados</span><strong id="kpi-alerts">--</strong><small id="kpi-alerts-sub">na janela selecionada</small></div><div class="kpi-spark spark-orange" aria-hidden="true">⌁</div></article>
+          <article class="kpi-card"><div class="kpi-icon loss-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 43 14v21L24 45 5 35V14L24 4Z M5 14l19 10 19-10M24 24v21M15 9l20 10"/></svg></div><div class="kpi-copy"><span>Perdas confirmadas</span><strong id="kpi-losses">--</strong><small id="kpi-losses-sub">uma vez por ocorrência</small></div><div class="kpi-spark spark-red" aria-hidden="true">⌁</div></article>
+          <article class="kpi-card"><div class="kpi-icon accuracy-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="4"/><path d="M24 2v11m0 22v11M2 24h11m22 0h11"/></svg></div><div class="kpi-copy"><span>Acurácia das leituras</span><strong id="kpi-accuracy">--</strong><small id="kpi-accuracy-sub">leituras corretas / esperadas</small></div><div class="kpi-spark spark-teal" aria-hidden="true">⌁</div></article>
           <article class="kpi-card forecast-card"><div class="kpi-icon forecast-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 38 17 26l8 5L43 10M31 10h12v12"/></svg></div><div class="kpi-copy"><span>Projeção mensal</span><strong id="kpi-forecast">--</strong><small id="kpi-forecast-sub">estimativa ilustrativa</small></div></article>
         </section>
 
+        <div id="map-view">
         <div class="content-grid">
           <section class="scene-panel" aria-label="Mapa 3D da operação">
             <div class="panel-heading scene-heading"><div><span class="eyebrow">PLANTA OPERACIONAL / 3D</span><h2 id="scene-title">Fluxo da operação</h2></div><div class="scene-actions"><span class="scene-status">● <span id="scene-updated">Atualizando</span></span><button class="small-button" id="reset-camera">↺ &nbsp; Visão geral</button></div></div>
@@ -56,6 +59,24 @@
           <section class="trend-card"><div class="panel-heading"><div><span class="eyebrow">MONITORAMENTO</span><h2 id="trend-title">PERDAS · ÚLTIMAS 24 H</h2></div><span class="window-pill" id="window-pill">24 H</span></div><div class="trend-body"><div id="trend-chart" class="trend-chart" role="img" aria-label="Gráfico de tendência de perdas"></div><div class="trend-summary"><span>Volume recebido</span><strong id="volume-value">--</strong><small>remessas simuladas</small><div class="summary-divider"></div><span>Perdas no período</span><strong id="trend-loss-total" class="coral">--</strong></div></div></section>
           <section class="activity-card"><div class="panel-heading"><div><span class="eyebrow">FLUXO AO VIVO</span><h2>EVENTOS RECENTES</h2></div><span class="activity-pulse"></span></div><div id="activity-list" class="activity-list"></div><p class="panel-footnote">Simulação acelerada. Nenhum dado real ou conexão com operação.</p></section>
         </div>
+        </div>
+
+        <section id="analysis-view" class="analysis-view hidden" aria-label="Centro de análises operacionais">
+          <header class="analysis-header"><div><span class="eyebrow">INTELIGÊNCIA OPERACIONAL / SIMULAÇÃO</span><h2>Centro de análises</h2><p>Entenda a concentração das perdas, compare janelas equivalentes e priorize a investigação.</p></div><div class="analysis-controls"><label for="analysis-zone">Área analisada<select id="analysis-zone"><option value="">Todas as áreas</option><option value="receiving">Recebimento</option><option value="conveyor">Esteiras</option><option value="backlog">Backup / Backlog</option><option value="dispatch">Expedição</option><option value="destination">Destino final</option></select></label><span class="analysis-period" id="analysis-period">Últimas 24 h</span></div></header>
+          <div class="analysis-kpis">
+            <article class="analysis-metric"><span>INCIDÊNCIA DE PERDAS</span><strong id="analysis-incidence">--</strong><small id="analysis-incidence-unit">por 10 mil recebidos</small></article>
+            <article class="analysis-metric"><span>VARIAÇÃO DE PERDAS</span><strong id="analysis-variation">--</strong><small id="analysis-variation-detail">vs janela anterior equivalente</small></article>
+            <article class="analysis-metric"><span>ACURÁCIA DE LEITURA</span><strong id="analysis-accuracy">--</strong><small id="analysis-accuracy-detail">vs janela anterior</small></article>
+            <article class="analysis-metric"><span>CONCENTRAÇÃO PRINCIPAL</span><strong id="analysis-concentration">--</strong><small id="analysis-concentration-detail">participação da maior causa</small></article>
+          </div>
+          <div class="analysis-grid">
+            <section class="analysis-card"><div class="analysis-card-head"><div><span class="eyebrow">PRIORIZAÇÃO / 80%</span><h3>Pareto acumulado</h3></div><span id="analysis-pareto-caption" class="micro-caption">Participação das áreas</span></div><div class="analysis-pareto-head"><span>Área ou causa</span><span>Ocorrências</span><span>Acumulado</span></div><div id="analysis-pareto" class="analysis-pareto"></div><p class="analysis-note" id="analysis-pareto-note"></p></section>
+            <section class="analysis-card decision-card"><div class="analysis-card-head"><div><span class="eyebrow">LEITURA PARA AÇÃO</span><h3>Diagnóstico da janela</h3></div></div><div id="analysis-readout" class="analysis-readout"></div><div class="scenario-box"><span>CENÁRIO ILUSTRATIVO</span><strong id="analysis-scenario">--</strong><p id="analysis-scenario-detail"></p></div><div id="analysis-forecast" class="analysis-forecast"><span>PROJEÇÃO DO MÊS</span><strong id="analysis-forecast-value">--</strong><small id="analysis-forecast-detail">Estimativa ilustrativa</small></div></section>
+            <section class="analysis-card"><div class="analysis-card-head"><div><span class="eyebrow">DRILL-DOWN</span><h3>Árvore por linha e causa</h3></div><span class="micro-caption">Clique para expandir</span></div><div id="analysis-tree" class="analysis-tree"></div></section>
+            <section class="analysis-card"><div class="analysis-card-head"><div><span class="eyebrow">COMPARATIVO DE ÁREAS</span><h3>Matriz de perdas</h3></div><span class="micro-caption">Taxas por etapa</span></div><div class="analysis-table-scroll"><table class="analysis-table"><thead><tr><th scope="col">Área</th><th scope="col">Perdas</th><th scope="col">Δ anterior</th><th scope="col">/10 mil</th><th scope="col">Alertas</th><th scope="col">Acurácia</th></tr></thead><tbody id="analysis-table-body"></tbody></table></div><p class="analysis-note">A taxa usa leituras processadas em cada etapa. Alertas e confirmações são fluxos distintos.</p></section>
+          </div>
+          <p class="analysis-disclaimer">Dados fictícios. Comparações são descritivas; o cenário supõe redução de uma causa e a projeção usa extrapolação simples. A confirmação pode ocorrer após o recebimento da remessa.</p>
+        </section>
         <footer class="footer"><span>PROJETO DEMONSTRATIVO · DADOS 100% FICTÍCIOS</span><span>Fonte: simulador local · <span id="updated-footer">--</span></span></footer>
       </main>
     </div>

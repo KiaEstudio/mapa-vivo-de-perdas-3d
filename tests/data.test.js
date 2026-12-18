@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ZONES, createSimulator, simulateTick, aggregate, getPareto, getTrend, getForecast } from '../src/data.js';
+import { ZONES, createSimulator, simulateTick, aggregate, getPareto, getTrend, getForecast, getDiagnostics } from '../src/data.js';
 
 const now=new Date('2026-12-18T14:00:00.000Z').getTime();
 
@@ -30,7 +30,7 @@ test('Live simulation adds only synthetic production and preserves metric invari
 
 test('Time windows and forecast keep expected independent scopes',()=>{
   const simulator=createSimulator(now,22);
-  assert.equal(simulator.records.length,720);
+  assert.equal(simulator.records.length,1440);
   assert.equal(getTrend(simulator.records,24).length,24);
   assert.equal(getTrend(simulator.records,168).length,7);
   assert.equal(getTrend(simulator.records,720).length,30);
@@ -38,4 +38,20 @@ test('Time windows and forecast keep expected independent scopes',()=>{
   const forecast=getForecast(simulator.records,null,now);
   assert.ok(forecast.projected>=forecast.realized);
   assert.ok(forecast.low<=forecast.projected&&forecast.high>=forecast.projected);
+});
+
+test('Analysis compares adjacent windows and its cumulative Pareto reconciles',()=>{
+  const simulator=createSimulator(now,52);
+  for(const hours of [24,168,720]) {
+    const report=getDiagnostics(simulator.records,hours);
+    const prior=aggregate(simulator.records.slice(-2*hours,-hours),hours);
+    assert.equal(report.previous.confirmed,prior.confirmed);
+    assert.equal(report.rows.reduce((sum,row)=>sum+row.confirmed,0),report.current.confirmed);
+    assert.equal(report.pareto.at(-1).cumulativeShare,1);
+    assert.equal(report.incidence,report.current.confirmed/report.current.received*10_000);
+  }
+  const area=getDiagnostics(simulator.records,168,'backlog');
+  assert.equal(area.pareto.reduce((sum,row)=>sum+row.count,0),area.current.confirmed);
+  assert.equal(area.pareto.at(-1).cumulativeShare,1);
+  assert.equal(area.potentialAvoided,Math.round(area.top.count*.2));
 });

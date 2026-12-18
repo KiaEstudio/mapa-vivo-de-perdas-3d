@@ -1,10 +1,13 @@
 import './style.css';
+import './analysis.css';
+import './theme.css';
 import { ZONES, createSimulator, simulateTick, aggregate, getPareto, getTrend, getForecast, formatNumber, formatPercent } from './data.js';
 import { createPlant } from './scene.js';
+import { renderAnalysis } from './analysis.js';
 
 const $=selector=>document.querySelector(selector);
 const state=createSimulator();
-let selected=null,windowHours=24,paused=false;
+let selected=null,windowHours=24,paused=false,view='mapa';
 const plant=createPlant($('#scene'),{onSelect:selectZone});
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -12,7 +15,11 @@ const hourTime=(t)=>new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-di
 const dateTime=(t)=>new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(t);
 
 function selectZone(id) {
-  selected=id===selected?null:id;
+  setZone(id===selected?null:id);
+}
+
+function setZone(id) {
+  selected=id||null;
   plant.setSelection(selected);
   render();
 }
@@ -77,7 +84,7 @@ function renderTrend(summary) {
   const label=windowHours===24?'ÚLTIMAS 24 H':windowHours===168?'ÚLTIMOS 7 DIAS':'ÚLTIMOS 30 DIAS';
   $('#trend-title').textContent=`PERDAS · ${label}`;
   $('#window-pill').textContent=windowHours===24?'24 H':windowHours===168?'7 DIAS':'30 DIAS';
-  $('#trend-chart').innerHTML=`<svg viewBox="0 0 940 135" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f17856" stop-opacity=".48"/><stop offset="100%" stop-color="#f17856" stop-opacity=".02"/></linearGradient></defs>${[0,.5,1].map(f=>`<line x1="28" x2="910" y1="${top+(bottom-top)*f}" y2="${top+(bottom-top)*f}" stroke="#294157" stroke-width="1"/>`).join('')}<path d="${area}" fill="url(#trend-fill)"/><path d="${path}" fill="none" stroke="#ff8154" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${points.at(-1).x}" cy="${points.at(-1).y}" r="4.2" fill="#ffa067" stroke="#fff" stroke-width="1.3"/><text x="3" y="19" fill="#8fa5b9" font-size="11">${max}</text><text x="14" y="108" fill="#8fa5b9" font-size="11">0</text>${points.filter((_,i)=>i%Math.max(1,Math.ceil(n/6))===0).map(p=>`<text x="${p.x}" y="129" text-anchor="middle" fill="#8fa5b9" font-size="10">${windowHours===24?new Date(p.item.time).getHours()+'h':new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit'}).format(p.item.time)}</text>`).join('')}</svg>`;
+  $('#trend-chart').innerHTML=`<svg viewBox="0 0 940 135" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f17856" stop-opacity=".48"/><stop offset="100%" stop-color="#f17856" stop-opacity=".02"/></linearGradient></defs>${[0,.5,1].map(f=>`<line x1="28" x2="910" y1="${top+(bottom-top)*f}" y2="${top+(bottom-top)*f}" stroke="var(--chart-grid)" stroke-width="1"/>`).join('')}<path d="${area}" fill="url(#trend-fill)"/><path d="${path}" fill="none" stroke="#f07551" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${points.at(-1).x}" cy="${points.at(-1).y}" r="4.2" fill="#f58a5a" stroke="#fff" stroke-width="1.3"/><text x="3" y="19" fill="var(--chart-label)" font-size="11">${max}</text><text x="14" y="108" fill="var(--chart-label)" font-size="11">0</text>${points.filter((_,i)=>i%Math.max(1,Math.ceil(n/6))===0).map(p=>`<text x="${p.x}" y="129" text-anchor="middle" fill="var(--chart-label)" font-size="10">${windowHours===24?new Date(p.item.time).getHours()+'h':new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit'}).format(p.item.time)}</text>`).join('')}</svg>`;
   $('#trend-chart').setAttribute('aria-label',`Tendência de ${formatNumber(summary.confirmed)} perdas confirmadas em ${label.toLowerCase()}`);
 }
 
@@ -99,10 +106,19 @@ function render() {
   $('#scene-updated').textContent=`Atualizado ${hourTime(state.updatedAt)}`;
   $('#updated-footer').textContent=dateTime(state.updatedAt);
   renderMarkers(all);renderInspector(summary);renderPareto(summary);renderTree(summary);renderTrend(summary);renderActivity();
+  const diagnostics=renderAnalysis(state.records,windowHours,selected,setZone);
+  const base=selected?summary.byZone[selected].processed:summary.received;
+  const unit=selected?'leituras':'recebidos';
+  const rate=value=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(base?value/base*10_000:0);
+  const accuracyDelta=diagnostics.accuracyDeltaPP;
+  $('#kpi-alerts-sub').textContent=`${rate(summary.alerts)} por 10 mil ${unit}`;
+  $('#kpi-losses-sub').textContent=`${rate(summary.confirmed)} por 10 mil ${unit}`;
+  $('#kpi-accuracy-sub').textContent=`${accuracyDelta>0?'+':''}${accuracyDelta.toFixed(2).replace('.',',')} p.p. vs janela anterior`;
   plant.update(all);
 }
 
 $('#period-select').addEventListener('change',event=>{windowHours=Number(event.target.value);render();});
+$('#analysis-zone').addEventListener('change',event=>setZone(event.target.value));
 $('#pareto-back').addEventListener('click',()=>{selected=null;plant.reset();render();});
 $('#reset-camera').addEventListener('click',()=>{selected=null;plant.reset();render();});
 $('#pause-button').addEventListener('click',()=>{
@@ -119,12 +135,26 @@ $('#concept-rail').addEventListener('click',openConcept);
 $('#close-modal').addEventListener('click',closeConcept);
 modal.addEventListener('click',e=>{if(e.target===modal)closeConcept();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeConcept();});
-document.querySelectorAll('.rail-button[data-view]').forEach(btn=>btn.addEventListener('click',()=>{
-  document.querySelectorAll('.rail-button[data-view]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
-  if(btn.dataset.view==='mapa')$('#scene').scrollIntoView({behavior:'smooth',block:'center'});
-  if(btn.dataset.view==='analise')$('#pareto-chart').scrollIntoView({behavior:'smooth',block:'center'});
-  if(btn.dataset.view==='forecast')$('.forecast-card').scrollIntoView({behavior:'smooth',block:'center'});
-}));
+function setView(next) {
+  view=next;
+  $('#map-view').classList.toggle('hidden',next!=='mapa');
+  $('#analysis-view').classList.toggle('hidden',next==='mapa');
+  document.querySelectorAll('.rail-button[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===next));
+  if(next==='mapa')requestAnimationFrame(positionMarkers);
+  const target=next==='forecast'?'#analysis-forecast':next==='analise'?'#analysis-view':'#scene';
+  requestAnimationFrame(()=>$(target).scrollIntoView({behavior:'smooth',block:next==='forecast'?'center':'start'}));
+}
+document.querySelectorAll('.rail-button[data-view]').forEach(btn=>btn.addEventListener('click',()=>setView(btn.dataset.view)));
+function setTheme(theme) {
+  document.documentElement.dataset.theme=theme;
+  $('#theme-icon').textContent=theme==='light'?'☾':'☀';
+  $('#theme-label').textContent=theme==='light'?'Modo escuro':'Modo claro';
+  $('#theme-toggle').setAttribute('aria-label',`Ativar modo ${theme==='light'?'escuro':'claro'}`);
+  $('meta[name="theme-color"]').content=theme==='light'?'#f3f6f9':'#081321';
+  try{localStorage.setItem('loss-map-theme',theme);}catch{}
+}
+setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
+$('#theme-toggle').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light'));
 setInterval(()=>{if(!paused){simulateTick(state);render();}},2400);
-setInterval(positionMarkers,100);
+setInterval(()=>{if(view==='mapa')positionMarkers();},100);
 render();
