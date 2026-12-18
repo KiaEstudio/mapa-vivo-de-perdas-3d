@@ -26,3 +26,10 @@ html[data-theme="dark"] .focus-button{background:#f19254;color:#172538}
 @media(max-width:720px){.focus-strip{grid-template-columns:1fr;gap:7px;padding:12px}.focus-index{flex-direction:row;justify-content:space-between}.focus-copy strong{font-size:16px}.focus-copy span{font-size:10px}.focus-button{grid-column:1;padding:8px 11px}.station-board{padding:12px}.station-board-heading{display:block}.station-board-heading p{margin-top:6px}.station-board-list{grid-template-columns:1fr;gap:7px}.station-card{padding:10px;gap:5px}.station-card>strong{font-size:15px}.station-figures b{font-size:13px}.station-marker{font-size:8px;padding:3px 4px}.marker-label b{font-size:8px;padding:1px 3px}.action-board{padding:12px}.action-board-head{display:block}.action-board-head h3{font-size:20px}.action-demo{display:inline-block;margin-top:9px}.action-item{grid-template-columns:22px minmax(0,1fr);gap:5px 8px;padding:10px}.action-body h4{font-size:13px}.action-body p,.action-body small{font-size:10px}.action-owner{grid-column:2}.action-buttons{grid-column:2;grid-row:auto;flex-direction:row}.action-buttons button{font-size:9px}.project-view{padding-top:10px}.project-hero{padding:26px 19px}.project-hero p{font-size:13px}.project-grid{grid-template-columns:1fr}.project-grid article,.project-detail>div{padding:18px}}
 @media(max-width:390px){.station-marker span{display:none}.station-marker{border-radius:50%}.focus-copy span{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.station-card,.station-marker{transition:none}}
+.marker-code{display:none}
+@media(max-width:720px){
+  .marker-name{display:none}.marker-code{display:inline;font:700 8px 'IBM Plex Mono'}
+  .marker-label{gap:3px}.station-marker span{display:none}
+  .rail-button{display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1}
+  .rail-button::after{content:attr(data-label);font:600 7px 'IBM Plex Sans';letter-spacing:-.02em}
+}

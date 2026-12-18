@@ -41,7 +41,8 @@ function renderMarkers(summary,priorities) {
     const item=priorities.find(row=>row.id===zone.id);
     const status=item.level==='critical'?'danger':item.level==='attention'?'warn':'normal';
     const label=item.level==='critical'?'prioritária':item.level==='attention'?'atenção':'no padrão';
-    return `<button class="zone-marker ${status} ${zone.id===selected?'selected':''}" data-zone="${zone.id}" aria-label="Selecionar ${escapeHTML(zone.name)}: ${formatNumber(item.confirmed)} perdas, prioridade ${label}" title="${escapeHTML(zone.name)} · ${formatNumber(item.confirmed)} perdas · ${item.rate.toFixed(1).replace('.',',')} por 10 mil leituras"><span class="marker-beacon"></span><span class="marker-label">${escapeHTML(zone.name.toUpperCase())}<b>${formatNumber(item.confirmed)}</b></span></button>`;
+    const code={receiving:'REC',conveyor:'EST',backlog:'BCK',dispatch:'EXP',destination:'DST'}[zone.id];
+    return `<button class="zone-marker ${status} ${zone.id===selected?'selected':''}" data-zone="${zone.id}" aria-label="Selecionar ${escapeHTML(zone.name)}: ${formatNumber(item.confirmed)} perdas, prioridade ${label}" title="${escapeHTML(zone.name)} · ${formatNumber(item.confirmed)} perdas · ${item.rate.toFixed(1).replace('.',',')} por 10 mil leituras"><span class="marker-beacon"></span><span class="marker-label"><span class="marker-name">${escapeHTML(zone.name.toUpperCase())}</span><span class="marker-code">${code}</span><b>${formatNumber(item.confirmed)}</b></span></button>`;
   }).join('');
   holder.querySelectorAll('[data-zone]').forEach(el=>el.addEventListener('click',()=>selectZone(el.dataset.zone)));
   positionMarkers();
@@ -62,7 +63,7 @@ function renderStationMarkers(summary) {
 function positionMarkers() {
   const canvas=$('#scene'),width=canvas.clientWidth,height=canvas.clientHeight;
   ZONES.forEach(zone=>{
-    const marker=$(`[data-zone="${zone.id}"]`);
+    const marker=$(`#zone-markers [data-zone="${zone.id}"]`);
     if(!marker)return;
     const point=plant.project(zone.position);
     if(!point){marker.style.display='none';return;}
