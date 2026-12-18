@@ -24,11 +24,15 @@ O build é salvo em `docs/`. O site utiliza caminhos relativos e pode ser public
 
 - Planta WebGL com câmera giratória, zoom, carrinhos, trabalhadores estilizados, esteiras e caixas animadas. Clique nos marcadores ou na planta para selecionar uma área.
 - Em navegadores sem WebGL, uma versão limpa da planta aparece com marcadores clicáveis; os indicadores continuam funcionando.
-- Recebimento, esteiras, backup/backlog, expedição e destino final. A seleção filtra KPIs, tendências, Pareto de causas, árvore e centro de análises.
+- Recebimento, esteiras, backup/backlog, expedição e destino final. A seleção filtra KPIs, tendências, Pareto de causas, árvore e centro de análises. Cada área tem três pontos fictícios clicáveis, com perdas, alertas, taxa e causa principal. As alocações por ponto conciliam com o total da área.
 - Série sintética reproduzível de 60 dias em intervalos de uma hora. Os filtros mostram as últimas 24 horas, sete ou 30 dias; o histórico adicional permite comparar janelas equivalentes. A cada atualização são acrescentadas remessas, alertas e confirmações simuladas.
 - O menu **Análises** reúne incidência por 10 mil, comparação com a janela anterior, Pareto acumulado, diagnóstico orientado por regras, árvore por etapa e causa, matriz comparativa e um cenário hipotético de redução de 20% da principal categoria.
+- O mapa mostra uma prioridade da janela, marcadores com contagens e uma lista dos pontos de maior concentração. A classificação usa a taxa de confirmações por 10 mil leituras comparada à taxa sintética de referência de cada área: **prioritária** quando há pelo menos cinco perdas e taxa ≥1,28× a referência; **atenção** quando há pelo menos duas e taxa ≥0,9×; nos demais casos, **baixa**. A fila é ordenada por confirmações × taxa/referência (com piso de 0,5); isso é uma regra demonstrativa, não um SLA operacional validado.
+- A fila de investigação sugere papel responsável, prazo e próximo passo. Os botões de iniciar, concluir e reabrir mudam apenas o estado desta sessão no navegador. Não há persistência de tratativas, comunicação externa ou controle de execução real.
+- **Sobre o projeto** documenta o problema, a abordagem, o funcionamento e os limites do protótipo para quem chegar pela publicação ou pelo código.
 - Perdas confirmadas por área têm causas mutuamente exclusivas. O total do Pareto por área e por causa concilia com a árvore e com o KPI. A soma entre etapas é contagem de ocorrências; o simulador não rastreia remessas individuais entre etapas.
 - Acurácia = leituras corretas / leituras esperadas no período escolhido. Volume recebido = remessas que ingressaram no fluxo, contado uma vez.
+- Os pontos são uma distribuição sintética de leituras e ocorrências dentro de cada etapa. Suas posições, nomes e pesos são ilustrativos; não existe sensor, estação física, evidência de remessa ou geolocalização reais.
 - Alertas recentes e perdas confirmadas são fluxos distintos. Confirmações podem corresponder a coortes mais antigas, de acordo com a regra ilustrativa de 15 dias. A incidência entre etapas é densidade de eventos por volume recebido, não probabilidade de perda por remessa.
 - A projeção mensal extrapola a média diária de confirmações dos últimos sete dias sobre o mês restante, com faixa ilustrativa de ±14%. Ela não é um modelo preditivo treinado e não deve orientar decisões reais.
 
@@ -36,11 +40,11 @@ O build é salvo em `docs/`. O site utiliza caminhos relativos e pode ser public
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `src/data.js` | Gerador de dados e cálculos analíticos |
+| `src/data.js` | Gerador de dados, pontos e cálculos analíticos |
 | `src/scene.js` | Cena 3D com Three.js |
-| `src/analysis.js` | Diagnóstico, Pareto acumulado, matriz e árvore analítica |
+| `src/analysis.js` | Diagnóstico, Pareto acumulado, fila, matriz e árvore analítica |
 | `src/main.js` | Painéis, interação e atualização |
-| `src/style.css`, `src/analysis.css`, `src/theme.css` | Layout responsivo e temas |
+| `src/style.css`, `src/analysis.css`, `src/theme.css`, `src/improvements.css` | Layout responsivo e temas |
 | `public/reference-layout.png` | Layout conceitual de referência |
 | `public/plant-fallback.png` | Planta ilustrada para navegadores sem WebGL |
 | `docs/` | Build estático para GitHub Pages |

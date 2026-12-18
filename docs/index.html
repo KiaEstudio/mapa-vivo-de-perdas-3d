@@ -7,8 +7,8 @@
     <meta name="description" content="Mapa Vivo de Perdas 3D. Demonstração logística com planta interativa, árvore de perdas, Pareto e projeção." />
     <title>Mapa Vivo de Perdas 3D | Demonstração</title>
     <script>try{document.documentElement.dataset.theme=localStorage.getItem('loss-map-theme')==='dark'?'dark':'light'}catch{}</script>
-    <script type="module" crossorigin src="./assets/index-DXLdgouw.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-MpPPNdG8.css">
+    <script type="module" crossorigin src="./assets/index-CcwbXcPV.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DN0e46yI.css">
   </head>
   <body>
     <div id="app">
@@ -17,6 +17,7 @@
         <button class="rail-button active" data-view="mapa" title="Mapa operacional" aria-label="Mapa operacional">⌂</button>
         <button class="rail-button" data-view="analise" title="Análises" aria-label="Análises">▥</button>
         <button class="rail-button" data-view="forecast" title="Projeção" aria-label="Projeção">⌁</button>
+        <button class="rail-button" data-view="projeto" title="Sobre o projeto" aria-label="Sobre o projeto">ⓘ</button>
         <button class="rail-button" id="concept-rail" title="Ver conceito aprovado" aria-label="Ver conceito aprovado">◇</button>
         <div class="rail-spacer"></div><span class="rail-tip" title="Dados inteiramente simulados">SIM</span>
       </aside>
@@ -41,13 +42,14 @@
         </section>
 
         <div id="map-view">
+        <section id="focus-strip" class="focus-strip" aria-label="Prioridade da janela"><div class="focus-index"><span>PRIORIDADE DA JANELA</span><b id="focus-level">--</b></div><div class="focus-copy"><strong id="focus-heading">Identificando o ponto de atenção</strong><span id="focus-detail">Os indicadores serão atualizados pela simulação.</span></div><button class="focus-button" id="focus-cta">Investigar no mapa <span aria-hidden="true">↗</span></button></section>
         <div class="content-grid">
           <section class="scene-panel" aria-label="Mapa 3D da operação">
             <div class="panel-heading scene-heading"><div><span class="eyebrow">PLANTA OPERACIONAL / 3D</span><h2 id="scene-title">Fluxo da operação</h2></div><div class="scene-actions"><span class="scene-status">● <span id="scene-updated">Atualizando</span></span><button class="small-button" id="reset-camera">↺ &nbsp; Visão geral</button></div></div>
             <div id="scene" class="scene-canvas" role="img" aria-label="Planta isométrica tridimensional interativa da operação logística"></div>
-            <div class="scene-vignette"></div><div id="zone-markers" class="zone-markers" aria-label="Selecionar área da planta"></div>
+            <div class="scene-vignette"></div><div id="zone-markers" class="zone-markers" aria-label="Selecionar área da planta"></div><div id="station-markers" class="station-markers" aria-label="Pontos da área selecionada"></div>
             <div class="scene-hint"><span class="hint-icon">✥</span> Arraste para girar · role para aproximar · clique nas áreas</div>
-            <div class="scene-legend"><span><i class="legend-dot green"></i> Normal</span><span><i class="legend-dot yellow"></i> Pendente</span><span><i class="legend-dot red"></i> Perda confirmada</span></div>
+            <div class="scene-legend"><span><i class="legend-dot green"></i> Baixa</span><span><i class="legend-dot yellow"></i> Atenção</span><span><i class="legend-dot red"></i> Prioritária</span></div>
             <div id="zone-inspector" class="zone-inspector hidden" aria-live="polite"></div>
           </section>
 
@@ -56,6 +58,8 @@
             <section class="insight-card tree-card"><div class="panel-heading"><div><span class="eyebrow">DRILL-DOWN</span><h2>ÁRVORE DE PERDAS</h2></div></div><div id="loss-tree" class="loss-tree"></div><p class="panel-footnote">Selecione uma área para abrir suas causas.</p></section>
           </aside>
         </div>
+
+        <section class="station-board" aria-label="Pontos operacionais"><div class="station-board-heading"><div><span class="eyebrow">ONDE ACONTECE</span><h2 id="station-board-title">Pontos com maior concentração</h2></div><p id="station-board-note">Selecione um ponto para ver seu contexto na planta.</p></div><div id="station-board-list" class="station-board-list"></div><p class="station-method">As ocorrências são distribuídas entre pontos fictícios e conciliam com os totais de cada área. Os nomes e posições são ilustrativos.</p></section>
 
         <div class="bottom-grid">
           <section class="trend-card"><div class="panel-heading"><div><span class="eyebrow">MONITORAMENTO</span><h2 id="trend-title">PERDAS · ÚLTIMAS 24 H</h2></div><span class="window-pill" id="window-pill">24 H</span></div><div class="trend-body"><div id="trend-chart" class="trend-chart" role="img" aria-label="Gráfico de tendência de perdas"></div><div class="trend-summary"><span>Volume recebido</span><strong id="volume-value">--</strong><small>remessas simuladas</small><div class="summary-divider"></div><span>Perdas no período</span><strong id="trend-loss-total" class="coral">--</strong></div></div></section>
@@ -71,6 +75,7 @@
             <article class="analysis-metric"><span>ACURÁCIA DE LEITURA</span><strong id="analysis-accuracy">--</strong><small id="analysis-accuracy-detail">vs janela anterior</small></article>
             <article class="analysis-metric"><span>CONCENTRAÇÃO PRINCIPAL</span><strong id="analysis-concentration">--</strong><small id="analysis-concentration-detail">participação da maior causa</small></article>
           </div>
+          <section class="action-board" aria-label="Fila de investigação simulada"><div class="action-board-head"><div><span class="eyebrow">DA LEITURA À TRATATIVA</span><h3>Fila de investigação</h3><p>Ordenada por impacto e desvio da referência sintética. Responsáveis e prazos são sugestões para esta demonstração.</p></div><span class="action-demo">AÇÕES LOCAIS · SIMULAÇÃO</span></div><div id="action-queue" class="action-queue"></div><p class="action-footnote">Iniciar, concluir e reabrir alteram apenas o estado desta sessão no navegador. Nenhuma tarefa é enviada a uma operação.</p></section>
           <div class="analysis-grid">
             <section class="analysis-card"><div class="analysis-card-head"><div><span class="eyebrow">PRIORIZAÇÃO / 80%</span><h3>Pareto acumulado</h3></div><span id="analysis-pareto-caption" class="micro-caption">Participação das áreas</span></div><div class="analysis-pareto-head"><span>Área ou causa</span><span>Ocorrências</span><span>Acumulado</span></div><div id="analysis-pareto" class="analysis-pareto"></div><p class="analysis-note" id="analysis-pareto-note"></p></section>
             <section class="analysis-card decision-card"><div class="analysis-card-head"><div><span class="eyebrow">LEITURA PARA AÇÃO</span><h3>Diagnóstico da janela</h3></div></div><div id="analysis-readout" class="analysis-readout"></div><div class="scenario-box"><span>CENÁRIO ILUSTRATIVO</span><strong id="analysis-scenario">--</strong><p id="analysis-scenario-detail"></p></div><div id="analysis-forecast" class="analysis-forecast"><span>PROJEÇÃO DO MÊS</span><strong id="analysis-forecast-value">--</strong><small id="analysis-forecast-detail">Estimativa ilustrativa</small></div></section>
@@ -78,6 +83,11 @@
             <section class="analysis-card"><div class="analysis-card-head"><div><span class="eyebrow">COMPARATIVO DE ÁREAS</span><h3>Matriz de perdas</h3></div><span class="micro-caption">Taxas por etapa</span></div><div class="analysis-table-scroll"><table class="analysis-table"><thead><tr><th scope="col">Área</th><th scope="col">Perdas</th><th scope="col">Δ anterior</th><th scope="col">/10 mil</th><th scope="col">Alertas</th><th scope="col">Acurácia</th></tr></thead><tbody id="analysis-table-body"></tbody></table></div><p class="analysis-note">A taxa usa leituras processadas em cada etapa. Alertas e confirmações são fluxos distintos.</p></section>
           </div>
           <p class="analysis-disclaimer">Dados fictícios. Comparações são descritivas; o cenário supõe redução da categoria prioritária e a projeção usa extrapolação simples. A confirmação pode ocorrer após o recebimento da remessa.</p>
+        </section>
+        <section id="project-view" class="project-view hidden" aria-label="Como o projeto foi construído">
+          <div class="project-hero"><span class="eyebrow">ESTUDO DE CASO / PROJETO AUTORAL</span><h2>Uma planta para chegar da perda à ação.</h2><p>Este protótipo transforma um fluxo logístico em uma navegação por áreas e pontos. A pergunta de projeto é simples: onde a perda se concentra, o que mudou e qual investigação faz sentido começar?</p><div class="project-actions"><button id="project-explore" class="project-primary">Explorar a operação ↗</button><a href="https://github.com/KiaEstudio/mapa-vivo-de-perdas-3d" target="_blank" rel="noopener noreferrer">Ver código no GitHub ↗</a></div></div>
+          <div class="project-grid"><article><span>01 / PROBLEMA</span><h3>Número sem contexto</h3><p>Um total de perdas não diz em qual etapa, ponto ou causa concentrar a análise. A navegação espacial mostra o fluxo antes de abrir o detalhamento.</p></article><article><span>02 / ABORDAGEM</span><h3>Comparar antes de priorizar</h3><p>Pareto por área e causa, taxas por 10 mil leituras, janelas equivalentes e pontos operacionais ajudam a separar volume de incidência.</p></article><article><span>03 / DECISÃO</span><h3>Fechar o ciclo</h3><p>A fila relaciona área, ponto crítico, causa e próximo passo. O acompanhamento de tratativas é uma interação local para demonstrar o fluxo de trabalho.</p></article></div>
+          <div class="project-detail"><div><span class="eyebrow">COMO FUNCIONA</span><h3>O que foi implementado</h3><ul><li>Planta Three.js com marcadores interativos e uma representação isométrica alternativa quando WebGL não estiver disponível.</li><li>Simulador local reproduzível, com 60 dias de histórico sintético por hora, eventos acelerados e filtros de período.</li><li>Conciliação de ocorrências entre pontos, áreas, causas, Pareto, árvore e matriz; cada confirmação pertence a uma causa e a um ponto.</li><li>Projeção por extrapolação do ritmo recente, com faixa ilustrativa e cenário hipotético de redução.</li></ul></div><div><span class="eyebrow">LEITURA RESPONSÁVEL</span><h3>Limites do protótipo</h3><p>Os dados, posições, papéis, prioridades e prazos são fictícios. Não há integração com WMS, TMS ou sensores, identificação de remessas, histórico de tratativas no servidor nem previsão causal. Em uma implantação, seria preciso definir regras de negócio, validar a qualidade das fontes e ligar cada ação a uma evidência auditável.</p><div class="project-stack">JavaScript · Three.js · Vite · HTML/CSS · GitHub Pages</div></div></div>
         </section>
         <footer class="footer"><span>PROJETO DEMONSTRATIVO · DADOS 100% FICTÍCIOS</span><span>Fonte: simulador local · <span id="updated-footer">--</span></span></footer>
       </main>

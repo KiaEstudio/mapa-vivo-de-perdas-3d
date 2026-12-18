@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ZONES, createSimulator, simulateTick, aggregate, getPareto, getTrend, getForecast, getDiagnostics } from '../src/data.js';
+import { ZONES, createSimulator, simulateTick, aggregate, getPareto, getTrend, getForecast, getDiagnostics, getPriorities } from '../src/data.js';
 
 const now=new Date('2026-12-18T14:00:00.000Z').getTime();
 
@@ -13,6 +13,11 @@ test('Pareto, tree and causes reconcile without double counting an area',()=>{
     assert.equal(Object.values(area.byZone[zone.id].causes).reduce((a,b)=>a+b,0),area.confirmed);
     assert.equal(getPareto(area,zone.id).reduce((n,row)=>n+row.count,0),area.confirmed);
     assert.ok(area.byZone[zone.id].matched<=area.byZone[zone.id].processed);
+    const points=Object.values(area.byZone[zone.id].stations);
+    for(const metric of ['processed','alerts','confirmed','matched'])
+      assert.equal(points.reduce((sum,point)=>sum+point[metric],0),area.byZone[zone.id][metric]);
+    for(const cause of zone.causes)
+      assert.equal(points.reduce((sum,point)=>sum+point.causes[cause],0),area.byZone[zone.id].causes[cause]);
   }
 });
 
@@ -26,6 +31,22 @@ test('Live simulation adds only synthetic production and preserves metric invari
   assert.equal(after.confirmed-before.confirmed,delta.newLosses);
   assert.equal(simulator.activity.length,4);
   assert.equal(getPareto(after).reduce((n,row)=>n+row.count,0),after.confirmed);
+  for(const zone of ZONES)assert.equal(Object.values(after.byZone[zone.id].stations).reduce((n,row)=>n+row.confirmed,0),after.byZone[zone.id].confirmed);
+});
+
+test('Priority ranks trace back to the synthetic area and its highest-concentration point',()=>{
+  const simulator=createSimulator(now,48);
+  const summary=aggregate(simulator.records,24);
+  const priorities=getPriorities(summary);
+  assert.equal(priorities.length,ZONES.length);
+  for(const item of priorities){
+    const area=summary.byZone[item.id];
+    assert.equal(item.confirmed,area.confirmed);
+    assert.equal(item.hotspot.confirmed,area.stations[item.stationId].confirmed);
+    assert.equal(item.rate,area.confirmed/area.processed*10_000);
+    assert.ok(['critical','attention','normal'].includes(item.level));
+  }
+  assert.ok(priorities.every((row,index)=>index===0||priorities[index-1].score>=row.score));
 });
 
 test('Time windows and forecast keep expected independent scopes',()=>{

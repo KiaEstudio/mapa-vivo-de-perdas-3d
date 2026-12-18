@@ -1,13 +1,15 @@
 import './style.css';
 import './analysis.css';
 import './theme.css';
-import { ZONES, createSimulator, simulateTick, aggregate, getPareto, getTrend, getForecast, formatNumber, formatPercent } from './data.js';
+import './improvements.css';
+import { ZONES, createSimulator, simulateTick, aggregate, getPareto, getTrend, getForecast, getPriorities, formatNumber, formatPercent } from './data.js';
 import { createPlant } from './scene.js';
-import { renderAnalysis } from './analysis.js';
+import { renderAnalysis, renderActionQueue } from './analysis.js';
 
 const $=selector=>document.querySelector(selector);
 const state=createSimulator();
-let selected=null,windowHours=24,paused=false,view='mapa';
+let selected=null,selectedStation=null,windowHours=24,paused=false,view='mapa',showAllActions=false;
+const actionStatuses={};
 const plant=createPlant($('#scene'),{onSelect:selectZone});
 const escapeHTML=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -19,20 +21,41 @@ function selectZone(id) {
 }
 
 function setZone(id) {
+  if(id!==selected)selectedStation=null;
   selected=id||null;
   plant.setSelection(selected);
+  plant.setStation(selectedStation);
   render();
 }
 
-function renderMarkers(summary) {
+function selectStation(zoneId,stationId) {
+  selected=zoneId;selectedStation=stationId;
+  plant.setSelection(zoneId);
+  plant.setStation(stationId);
+  render();
+}
+
+function renderMarkers(summary,priorities) {
   const holder=$('#zone-markers');
   holder.innerHTML=ZONES.map(zone=>{
-    const stat=summary.byZone[zone.id];
-    const ratio=stat.processed?stat.confirmed/stat.processed:0;
-    const status=ratio>zone.lossRate*1.12&&stat.confirmed>0?'danger':ratio>zone.lossRate*.78?'warn':'normal';
-    return `<button class="zone-marker ${status} ${zone.id===selected?'selected':''}" data-zone="${zone.id}" aria-label="Selecionar ${escapeHTML(zone.name)}"><span class="marker-beacon"></span><span class="marker-label">${escapeHTML(zone.name.toUpperCase())}</span></button>`;
+    const item=priorities.find(row=>row.id===zone.id);
+    const status=item.level==='critical'?'danger':item.level==='attention'?'warn':'normal';
+    const label=item.level==='critical'?'prioritária':item.level==='attention'?'atenção':'baixa';
+    return `<button class="zone-marker ${status} ${zone.id===selected?'selected':''}" data-zone="${zone.id}" aria-label="Selecionar ${escapeHTML(zone.name)}: ${formatNumber(item.confirmed)} perdas, prioridade ${label}" title="${escapeHTML(zone.name)} · ${formatNumber(item.confirmed)} perdas · ${item.rate.toFixed(1).replace('.',',')} por 10 mil leituras"><span class="marker-beacon"></span><span class="marker-label">${escapeHTML(zone.name.toUpperCase())}<b>${formatNumber(item.confirmed)}</b></span></button>`;
   }).join('');
   holder.querySelectorAll('[data-zone]').forEach(el=>el.addEventListener('click',()=>selectZone(el.dataset.zone)));
+  positionMarkers();
+}
+
+function renderStationMarkers(summary) {
+  const holder=$('#station-markers');
+  if(!selected){holder.replaceChildren();return;}
+  const zone=ZONES.find(row=>row.id===selected);
+  holder.innerHTML=zone.stations.map(point=>{
+    const data=summary.byZone[selected].stations[point.id];
+    return `<button class="station-marker ${point.id===selectedStation?'active':''}" data-station="${point.id}" aria-label="${escapeHTML(point.name)}: ${formatNumber(data.confirmed)} perdas confirmadas" title="${escapeHTML(point.name)} · ${formatNumber(data.confirmed)} confirmações"><span>${escapeHTML(point.id.toUpperCase())}</span><b>${formatNumber(data.confirmed)}</b></button>`;
+  }).join('');
+  holder.querySelectorAll('[data-station]').forEach(el=>el.addEventListener('click',()=>selectStation(selected,el.dataset.station)));
   positionMarkers();
 }
 
@@ -47,16 +70,52 @@ function positionMarkers() {
     marker.style.left=`${Math.min(width-48,Math.max(46,point.x))}px`;
     marker.style.top=`${Math.min(height-102,Math.max(104,point.y))}px`;
   });
+  if(selected){
+    const zone=ZONES.find(row=>row.id===selected);
+    for(const station of zone.stations){
+      const marker=$(`[data-station="${station.id}"]`),point=plant.project(station.position,station.anchor);
+      if(!marker||!point)continue;
+      marker.style.display=point.visible?'':'none';
+      marker.style.left=`${Math.min(width-36,Math.max(32,point.x))}px`;
+      marker.style.top=`${Math.min(height-60,Math.max(148,point.y))}px`;
+    }
+  }
 }
 
 function renderInspector(summary) {
   const el=$('#zone-inspector');
   if(!selected){el.classList.add('hidden');$('#scene-title').textContent='Fluxo da operação';return;}
   const zone=ZONES.find(item=>item.id===selected),data=summary.byZone[selected];
-  $('#scene-title').textContent=`Área selecionada: ${zone.name}`;
+  const point=selectedStation?data.stations[selectedStation]:null;
+  $('#scene-title').textContent=point?`${zone.name} / ${point.name}`:`Área selecionada: ${zone.name}`;
   el.classList.remove('hidden');
-  el.innerHTML=`<div class="inspector-top"><b style="color:${zone.color}">${escapeHTML(zone.name.toUpperCase())}</b><button id="inspector-close" aria-label="Fechar detalhe">✕</button></div><div class="inspector-stats"><div class="inspector-stat"><span>Confirmadas</span><strong>${formatNumber(data.confirmed)}</strong></div><div class="inspector-stat"><span>Alertas</span><strong>${formatNumber(data.alerts)}</strong></div><div class="inspector-stat"><span>Acurácia</span><strong>${formatPercent(data.processed?data.matched/data.processed:1)}</strong></div></div><p class="inspector-detail">${formatNumber(data.processed)} leituras esperadas. Confirmações podem refletir ocorrências de remessas mais antigas.</p>`;
-  $('#inspector-close').onclick=()=>selectZone(selected);
+  const viewData=point||data;
+  const top=Object.entries(viewData.causes).sort((a,b)=>b[1]-a[1])[0];
+  el.innerHTML=`<div class="inspector-top"><b style="color:${zone.color}">${escapeHTML(point?point.name.toUpperCase():zone.name.toUpperCase())}</b><button id="inspector-close" aria-label="Fechar detalhe">✕</button></div><div class="inspector-stats"><div class="inspector-stat"><span>Confirmadas</span><strong>${formatNumber(viewData.confirmed)}</strong></div><div class="inspector-stat"><span>Alertas</span><strong>${formatNumber(viewData.alerts)}</strong></div><div class="inspector-stat"><span>Acurácia</span><strong>${formatPercent(viewData.processed?viewData.matched/viewData.processed:1)}</strong></div></div><p class="inspector-detail">${formatNumber(viewData.processed)} leituras esperadas${point?` · causa principal: ${escapeHTML(top[0])} (${formatNumber(top[1])})`:'. Selecione um ponto na planta para localizar as ocorrências.'}</p>`;
+  $('#inspector-close').onclick=()=>{if(selectedStation){selectedStation=null;plant.setStation(null);render();}else selectZone(selected);};
+}
+
+function renderStationBoard(summary) {
+  const rows=ZONES.flatMap(zone=>zone.stations.map(point=>({zone,point,data:summary.byZone[zone.id].stations[point.id]})));
+  const visible=(selected?rows.filter(row=>row.zone.id===selected):rows.sort((a,b)=>b.data.confirmed-a.data.confirmed||b.data.alerts-a.data.alerts).slice(0,3));
+  $('#station-board-title').textContent=selected?`Pontos de ${ZONES.find(zone=>zone.id===selected).name}`:'Pontos com maior concentração';
+  $('#station-board-note').textContent=selected?'Os três pontos conciliam com as perdas da área.':'Os pontos mostram onde começar a investigação neste recorte.';
+  $('#station-board-list').innerHTML=visible.map(({zone,point,data},i)=>{
+    const rate=data.processed?data.confirmed/data.processed*10_000:0;
+    const share=summary.byZone[zone.id].confirmed?data.confirmed/summary.byZone[zone.id].confirmed:0;
+    return `<button class="station-card ${point.id===selectedStation?'active':''}" data-board-zone="${zone.id}" data-board-station="${point.id}"><span class="station-top"><b>${String(i+1).padStart(2,'0')} / ${escapeHTML(zone.name)}</b><i>VER NO MAPA ↗</i></span><strong>${escapeHTML(point.name)}</strong><span class="station-figures"><span><b>${formatNumber(data.confirmed)}</b> perdas</span><span><b>${formatNumber(data.alerts)}</b> alertas</span><span><b>${rate.toFixed(1).replace('.',',')}</b> /10 mil</span></span><span class="station-share"><span style="width:${Math.round(share*100)}%"></span></span><small>${Math.round(share*100)}% das confirmações da área</small></button>`;
+  }).join('');
+  $('#station-board-list').querySelectorAll('[data-board-station]').forEach(el=>el.addEventListener('click',()=>selectStation(el.dataset.boardZone,el.dataset.boardStation)));
+}
+
+function renderFocus(priorities){
+  const top=priorities[0];
+  $('#focus-strip').dataset.level=top.level;
+  $('#focus-level').textContent=top.level==='critical'?'PRIORITÁRIA':top.level==='attention'?'ATENÇÃO':'MONITORAMENTO';
+  $('#focus-heading').textContent=`${top.name} · ${top.hotspotName}`;
+  $('#focus-detail').textContent=`${formatNumber(top.confirmed)} confirmações na área, ${formatNumber(top.hotspot.confirmed)} neste ponto · ${top.cause} · ${top.rate.toFixed(1).replace('.',',')} / 10 mil leituras`;
+  $('#focus-cta').dataset.zone=top.id;
+  $('#focus-cta').dataset.station=top.stationId;
 }
 
 function renderPareto(summary) {
@@ -95,6 +154,7 @@ function renderActivity(){
 function render() {
   const summary=aggregate(state.records,windowHours,selected);
   const all=selected?aggregate(state.records,windowHours):summary;
+  const priorities=getPriorities(all);
   const forecast=getForecast(state.records,selected);
   $('#kpi-alerts').textContent=formatNumber(summary.alerts);
   $('#kpi-losses').textContent=formatNumber(summary.confirmed);
@@ -105,8 +165,9 @@ function render() {
   $('#trend-loss-total').textContent=formatNumber(summary.confirmed);
   $('#scene-updated').textContent=`Atualizado ${hourTime(state.updatedAt)}`;
   $('#updated-footer').textContent=dateTime(state.updatedAt);
-  renderMarkers(all);renderInspector(summary);renderPareto(summary);renderTree(summary);renderTrend(summary);renderActivity();
+  renderMarkers(all,priorities);renderStationMarkers(all);renderInspector(summary);renderFocus(priorities);renderStationBoard(all);renderPareto(summary);renderTree(summary);renderTrend(summary);renderActivity();
   const diagnostics=renderAnalysis(state.records,windowHours,selected,setZone);
+  renderActionQueue(all,actionStatuses,id=>{setZone(id);setView('mapa');},(id,next)=>{actionStatuses[id]=next;render();},showAllActions,()=>{showAllActions=!showAllActions;render();});
   const base=selected?summary.byZone[selected].processed:summary.received;
   const unit=selected?'leituras':'recebidos';
   const rate=value=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(base?value/base*10_000:0);
@@ -119,6 +180,8 @@ function render() {
 
 $('#period-select').addEventListener('change',event=>{windowHours=Number(event.target.value);render();});
 $('#analysis-zone').addEventListener('change',event=>setZone(event.target.value));
+$('#focus-cta').addEventListener('click',event=>selectStation(event.currentTarget.dataset.zone,event.currentTarget.dataset.station));
+$('#project-explore').addEventListener('click',()=>setView('mapa'));
 $('#pareto-back').addEventListener('click',()=>{selected=null;plant.reset();render();});
 $('#reset-camera').addEventListener('click',()=>{selected=null;plant.reset();render();});
 $('#pause-button').addEventListener('click',()=>{
@@ -138,10 +201,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeConcept();});
 function setView(next) {
   view=next;
   $('#map-view').classList.toggle('hidden',next!=='mapa');
-  $('#analysis-view').classList.toggle('hidden',next==='mapa');
+  $('#analysis-view').classList.toggle('hidden',next==='mapa'||next==='projeto');
+  $('#project-view').classList.toggle('hidden',next!=='projeto');
   document.querySelectorAll('.rail-button[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===next));
   if(next==='mapa')requestAnimationFrame(positionMarkers);
-  const target=next==='forecast'?'#analysis-forecast':next==='analise'?'#analysis-view':'#scene';
+  const target=next==='forecast'?'#analysis-forecast':next==='analise'?'#analysis-view':next==='projeto'?'#project-view':'#scene';
   requestAnimationFrame(()=>$(target).scrollIntoView({behavior:'smooth',block:next==='forecast'?'center':'start'}));
 }
 document.querySelectorAll('.rail-button[data-view]').forEach(btn=>btn.addEventListener('click',()=>setView(btn.dataset.view)));

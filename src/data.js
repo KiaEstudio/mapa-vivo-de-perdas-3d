@@ -1,10 +1,15 @@
 // Every value in this module is synthetic. No network request or real operational data is used.
 export const ZONES = [
-  { id:'receiving', name:'Recebimento', short:'Recebimento', color:'#40d7c5', factor:1, alertRate:.0016, lossRate:.00055, mismatchRate:.0055, causes:['Divergência na descarga','Leitura ausente','Volume não localizado'], position:[-25,5,-3] },
-  { id:'conveyor', name:'Esteiras', short:'Esteiras', color:'#ff9844', factor:.985, alertRate:.0033, lossRate:.00165, mismatchRate:.009, causes:['Falha de leitura','Desvio de rota','Exceção na triagem'], position:[-9,6,-5] },
-  { id:'backlog', name:'Backup / Backlog', short:'Backup / Backlog', color:'#f6bc53', factor:.95, alertRate:.0023, lossRate:.00105, mismatchRate:.012, causes:['Aging acima do limite','Volume sem tratativa','Divergência de posição'], position:[5,7,1] },
-  { id:'dispatch', name:'Expedição', short:'Expedição', color:'#f7767b', factor:.945, alertRate:.0018, lossRate:.00072, mismatchRate:.004, causes:['Falha na conferência','Saída sem leitura','Divergência no carregamento'], position:[20,6,-3] },
-  { id:'destination', name:'Destino final', short:'Destino final', color:'#40d7c5', factor:.91, alertRate:.0008, lossRate:.00021, mismatchRate:.005, causes:['Comprovante pendente','Exceção de entrega','Baixa divergente'], position:[35,5,-3] },
+  { id:'receiving', name:'Recebimento', short:'Recebimento', color:'#40d7c5', factor:1, alertRate:.0016, lossRate:.00055, mismatchRate:.0055, causes:['Divergência na descarga','Leitura ausente','Volume não localizado'], position:[-25,5,-3], stations:[
+    {id:'r01',name:'Doca R-01',weight:.38,position:[-29,3,-4],anchor:[.16,.59]}, {id:'r02',name:'Doca R-02',weight:.34,position:[-25,3,3],anchor:[.25,.66]}, {id:'r03',name:'Conferência R-03',weight:.28,position:[-20,3,-4],anchor:[.30,.54]}] },
+  { id:'conveyor', name:'Esteiras', short:'Esteiras', color:'#ff9844', factor:.985, alertRate:.0033, lossRate:.00165, mismatchRate:.009, causes:['Falha de leitura','Desvio de rota','Exceção na triagem'], position:[-9,6,-5], stations:[
+    {id:'e01',name:'Leitor E-01',weight:.34,position:[-15,3,-5],anchor:[.34,.54]}, {id:'e02',name:'Leitor E-02',weight:.40,position:[-8,3,-2],anchor:[.42,.58]}, {id:'e03',name:'Triagem E-03',weight:.26,position:[-1,3,2],anchor:[.48,.51]}] },
+  { id:'backlog', name:'Backup / Backlog', short:'Backlog', color:'#f6bc53', factor:.95, alertRate:.0023, lossRate:.00105, mismatchRate:.012, causes:['Aging acima do limite','Volume sem tratativa','Divergência de posição'], position:[5,7,1], stations:[
+    {id:'b01',name:'Rack B-01',weight:.36,position:[4,4,6],anchor:[.55,.48]}, {id:'b02',name:'Rack B-02',weight:.35,position:[8,4,6],anchor:[.61,.48]}, {id:'b03',name:'Exceções B-03',weight:.29,position:[4,3,-2],anchor:[.56,.62]}] },
+  { id:'dispatch', name:'Expedição', short:'Expedição', color:'#f7767b', factor:.945, alertRate:.0018, lossRate:.00072, mismatchRate:.004, causes:['Falha na conferência','Saída sem leitura','Divergência no carregamento'], position:[20,6,-3], stations:[
+    {id:'x01',name:'Conferência X-01',weight:.36,position:[16,3,-3],anchor:[.70,.52]}, {id:'x02',name:'Leitura X-02',weight:.37,position:[22,3,-3],anchor:[.77,.59]}, {id:'x03',name:'Doca X-03',weight:.27,position:[28,3,-5],anchor:[.84,.53]}] },
+  { id:'destination', name:'Destino final', short:'Destino', color:'#40d7c5', factor:.91, alertRate:.0008, lossRate:.00021, mismatchRate:.005, causes:['Comprovante pendente','Exceção de entrega','Baixa divergente'], position:[35,5,-3], stations:[
+    {id:'d01',name:'Rota D-01',weight:.38,position:[34,3,-3],anchor:[.87,.56]}, {id:'d02',name:'Rota D-02',weight:.34,position:[37,3,1],anchor:[.92,.60]}, {id:'d03',name:'Baixa D-03',weight:.28,position:[39,3,4],anchor:[.97,.55]}] },
 ];
 
 const HOUR = 3_600_000;
@@ -29,6 +34,12 @@ function sampleCount(n,p,rng) {
   return count;
 }
 
+function chooseStation(stations,rng) {
+  const value=rng();let cumulative=0;
+  for(const station of stations) {cumulative+=station.weight;if(value<cumulative)return station.id;}
+  return stations.at(-1).id;
+}
+
 export function makeRecord(time, volume, rng) {
   const zoneData = {};
   for(const zone of ZONES) {
@@ -38,12 +49,24 @@ export function makeRecord(time, volume, rng) {
     const confirmed = sampleCount(processed,zone.lossRate,rng);
     const matched = processed - sampleCount(processed,zone.mismatchRate,rng);
     const causes = Object.fromEntries(zone.causes.map(c=>[c,0]));
+    const stations=Object.fromEntries(zone.stations.map((station,index)=>[station.id,{
+      processed:index===zone.stations.length-1?0:Math.floor(processed*station.weight),
+      alerts:0,confirmed:0,matched:0,causes:Object.fromEntries(zone.causes.map(c=>[c,0])),
+    }]));
+    const allocated=zone.stations.slice(0,-1).reduce((sum,station)=>sum+stations[station.id].processed,0);
+    stations[zone.stations.at(-1).id].processed=processed-allocated;
+    for(let i=0;i<alerts;i++)stations[chooseStation(zone.stations,rng)].alerts++;
+    const mismatches=processed-matched;
+    for(let i=0;i<mismatches;i++)stations[chooseStation(zone.stations,rng)].matched++;
+    for(const station of zone.stations)stations[station.id].matched=stations[station.id].processed-stations[station.id].matched;
     for(let i=0;i<confirmed;i++) {
       const roll = rng();
       const cause = zone.causes[roll<.58?0:roll<.83?1:2];
       causes[cause]++;
+      const point=stations[chooseStation(zone.stations,rng)];
+      point.confirmed++;point.causes[cause]++;
     }
-    zoneData[zone.id] = {processed,alerts,confirmed,matched,causes};
+    zoneData[zone.id] = {processed,alerts,confirmed,matched,causes,stations};
   }
   return {time,volume,zoneData};
 }
@@ -92,6 +115,11 @@ export function simulateTick(state,now=Date.now()) {
     const src=add.zoneData[zone.id];
     for(const key of ['processed','alerts','confirmed','matched']) target[key]+=src[key];
     for(const cause of zone.causes) target.causes[cause]+=src.causes[cause];
+    for(const station of zone.stations) {
+      const dest=target.stations[station.id],part=src.stations[station.id];
+      for(const key of ['processed','alerts','confirmed','matched'])dest[key]+=part[key];
+      for(const cause of zone.causes)dest.causes[cause]+=part.causes[cause];
+    }
     newAlerts+=src.alerts;
     newLosses+=src.confirmed;
     changed.push({zone,alerts:src.alerts,confirmed:src.confirmed});
@@ -111,7 +139,7 @@ export function aggregate(records,hours=24,zoneId=null) {
   const filteredZones=zoneId ? ZONES.filter(zone=>zone.id===zoneId) : ZONES;
   const byZone={};
   let alerts=0,confirmed=0,matched=0,reads=0,received=0;
-  for(const zone of filteredZones) byZone[zone.id]={name:zone.name,alerts:0,confirmed:0,processed:0,matched:0,causes:Object.fromEntries(zone.causes.map(c=>[c,0]))};
+  for(const zone of filteredZones) byZone[zone.id]={name:zone.name,alerts:0,confirmed:0,processed:0,matched:0,causes:Object.fromEntries(zone.causes.map(c=>[c,0])),stations:Object.fromEntries(zone.stations.map(point=>[point.id,{name:point.name,alerts:0,confirmed:0,processed:0,matched:0,causes:Object.fromEntries(zone.causes.map(c=>[c,0]))}]))};
   for(const rec of slice) {
     received+=rec.volume;
     for(const zone of filteredZones) {
@@ -119,9 +147,29 @@ export function aggregate(records,hours=24,zoneId=null) {
       dest.alerts+=src.alerts;dest.confirmed+=src.confirmed;dest.processed+=src.processed;dest.matched+=src.matched;
       alerts+=src.alerts;confirmed+=src.confirmed;matched+=src.matched;reads+=src.processed;
       for(const cause of zone.causes) dest.causes[cause]+=src.causes[cause];
+      for(const station of zone.stations){
+        const target=dest.stations[station.id],part=src.stations[station.id];
+        for(const key of ['processed','alerts','confirmed','matched'])target[key]+=part[key];
+        for(const cause of zone.causes)target.causes[cause]+=part.causes[cause];
+      }
     }
   }
   return {received,alerts,confirmed,accuracy:reads?matched/reads:1,byZone,records:slice};
+}
+
+// The reference rate is a synthetic demonstration rule, not an operational SLA.
+export function getPriorities(summary) {
+  return ZONES.map(zone=>{
+    const data=summary.byZone[zone.id];
+    const rate=data.processed?data.confirmed/data.processed*10_000:0;
+    const reference=zone.lossRate*10_000;
+    const ratio=reference?rate/reference:0;
+    const level=data.confirmed>=5&&ratio>=1.28?'critical':data.confirmed>=2&&ratio>=.9?'attention':'normal';
+    const [stationId,hotspot]=Object.entries(data.stations).sort((a,b)=>b[1].confirmed-a[1].confirmed||b[1].alerts-a[1].alerts)[0];
+    const [cause,causeCount]=Object.entries(data.causes).sort((a,b)=>b[1]-a[1])[0];
+    return {id:zone.id,name:zone.name,level,rate,reference,confirmed:data.confirmed,alerts:data.alerts,
+      stationId,hotspot,hotspotName:hotspot.name,cause,causeCount,score:data.confirmed*Math.max(.5,ratio)};
+  }).sort((a,b)=>b.score-a.score||b.confirmed-a.confirmed);
 }
 
 export function getPareto(summary,zoneId=null) {

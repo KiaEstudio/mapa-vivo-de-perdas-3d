@@ -105,8 +105,8 @@ export function createPlant(container,{onSelect}) {
     if(hint)hint.innerHTML='<span class="hint-icon">✥</span> Clique nos marcadores para investigar cada área';
     container.innerHTML='<svg viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%" aria-label="Planta de referência navegável"><image href="./plant-fallback.png" x="0" y="0" width="1672" height="941"/></svg><div style="position:absolute;left:15px;top:71px;background:#0b1729d9;border:1px solid #46617a;border-radius:6px;padding:5px 8px;color:#b8c8d8;font-size:10px">Visualização de referência · selecione uma área</div>';
     const anchors=[[-25,.195,.37],[-9,.378,.39],[5,.546,.36],[20,.726,.33],[35,.926,.34]];
-    return {setSelection(){},update(){},reset(){},project(position){
-      const anchor=anchors.find(([x])=>x===position[0]);
+    return {setSelection(){},setStation(){},update(){},reset(){},project(position,fallbackAnchor){
+      const anchor=fallbackAnchor?[null,...fallbackAnchor]:anchors.find(([x])=>x===position[0]);
       if(!anchor)return null;
       const w=container.clientWidth,h=container.clientHeight;
       const renderW=Math.min(w,h*1672/941),renderH=renderW*941/1672;
@@ -184,12 +184,20 @@ export function createPlant(container,{onSelect}) {
   parcel(plant,38,.4,3,1.1);worker(plant,34,4,.7);
   line(plant,[[31,.11,2],[33,.11,2],[35,.11,2]],C.orange,.12);
 
+  // Small floor halos make the selected station visible in the actual WebGL plant.
+  const stationHalos={};
+  for(const zone of ZONES)for(const point of zone.stations){
+    const halo=new THREE.Mesh(new THREE.RingGeometry(.76,1.04,32),new THREE.MeshBasicMaterial({color:0x62e1d2,side:THREE.DoubleSide,transparent:true,opacity:.75,depthWrite:false}));
+    halo.rotation.x=-Math.PI/2;halo.position.set(point.position[0],.19,point.position[2]);
+    halo.visible=false;plant.add(halo);stationHalos[point.id]={mesh:halo,zoneId:zone.id};
+  }
+
   const movers=[];
   for(let i=0;i<14;i++) {
     const g=parcel(plant,0,0,0,.68+(i%3)*.1,i%5===0?0xb9945c:0xc48a50);
     movers.push({mesh:g,curve:i%3===0?beltB:beltA,offset:i/14,speed:.012+(i%4)*.0015});
   }
-  let selected=null,disposed=false,frame=0;
+  let selected=null,activeStation=null,disposed=false,frame=0;
   const raycaster=new THREE.Raycaster(),point=new THREE.Vector2();
   let down=null;
   renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
@@ -221,6 +229,11 @@ export function createPlant(container,{onSelect}) {
       const p=item.curve.getPointAt(t);item.mesh.position.set(p.x,1.65,p.z);
       const tangent=item.curve.getTangentAt(t);item.mesh.rotation.y=-Math.atan2(tangent.z,tangent.x);
     }
+    for(const [id,{mesh,zoneId}] of Object.entries(stationHalos)){
+      mesh.visible=zoneId===selected;
+      mesh.material.color.setHex(id===activeStation?0xffa257:0x62e1d2);
+      mesh.material.opacity=(id===activeStation?.95:.56)+Math.sin(time*.004)*.07;
+    }
     const base=selected?ZONES.find(z=>z.id===selected).position:[2,1,0];
     const target=new THREE.Vector3(base[0],selected?1:1,base[2]);
     const oldTarget=controls.target.clone();controls.target.lerp(target,.035);
@@ -231,9 +244,10 @@ export function createPlant(container,{onSelect}) {
   }
   requestAnimationFrame(animate);
   return {
-    setSelection(id){selected=id;for(const [key,pad] of Object.entries(zonePads))pad.material.emissiveIntensity=key===id?.5:.055;},
+    setSelection(id){selected=id;if(!id)activeStation=null;for(const [key,pad] of Object.entries(zonePads))pad.material.emissiveIntensity=key===id?.5:.055;},
+    setStation(id){activeStation=id;},
     update(summary){for(const [key,pad] of Object.entries(zonePads)) {const data=summary.byZone[key];if(!data)continue;const ratio=data.processed?data.confirmed/data.processed:0;pad.material.emissiveIntensity=key===selected?.55:Math.min(.25,.05+ratio*25);}},
-    reset(){selected=null;camera.zoom=1;camera.updateProjectionMatrix();for(const p of Object.values(zonePads))p.material.emissiveIntensity=.055;},
+    reset(){selected=null;activeStation=null;camera.zoom=1;camera.updateProjectionMatrix();for(const p of Object.values(zonePads))p.material.emissiveIntensity=.055;},
     project(position){const p=new THREE.Vector3(...position).project(camera);return {x:(p.x+1)/2*container.clientWidth,y:(1-p.y)/2*container.clientHeight,visible:p.z<1};},
     dispose(){disposed=true;cancelAnimationFrame(frame);observer.disconnect();controls.dispose();renderer.dispose();container.replaceChildren();},
   };
