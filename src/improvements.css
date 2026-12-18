@@ -27,6 +27,7 @@ html[data-theme="dark"] .focus-button{background:#f19254;color:#172538}
 @media(max-width:390px){.station-marker span{display:none}.station-marker{border-radius:50%}.focus-copy span{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.station-card,.station-marker{transition:none}}
 .marker-code{display:none}
+.priority-method{margin-top:10px;border-top:1px solid var(--op-border);padding-top:10px;color:var(--op-muted);font-size:11px;line-height:1.55}.priority-method summary{cursor:pointer;color:#ae653d;font-weight:700}.priority-method p{max-width:900px;margin:8px 0 0}
 @media(max-width:720px){
   .marker-name{display:none}.marker-code{display:inline;font:700 8px 'IBM Plex Mono'}
   .marker-label{gap:3px}.station-marker span{display:none}

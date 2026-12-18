@@ -7,8 +7,8 @@
     <meta name="description" content="Mapa Vivo de Perdas 3D. Demonstração logística com planta interativa, árvore de perdas, Pareto e projeção." />
     <title>Mapa Vivo de Perdas 3D | Demonstração</title>
     <script>try{document.documentElement.dataset.theme=localStorage.getItem('loss-map-theme')==='dark'?'dark':'light'}catch{}</script>
-    <script type="module" crossorigin src="./assets/index-BjuyexHb.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DKJDQUHs.css">
+    <script type="module" crossorigin src="./assets/index-COzf-dcZ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CiCzQUGU.css">
   </head>
   <body>
     <div id="app">
@@ -75,7 +75,7 @@
             <article class="analysis-metric"><span>ACURÁCIA DE LEITURA</span><strong id="analysis-accuracy">--</strong><small id="analysis-accuracy-detail">vs janela anterior</small></article>
             <article class="analysis-metric"><span>CONCENTRAÇÃO PRINCIPAL</span><strong id="analysis-concentration">--</strong><small id="analysis-concentration-detail">participação da maior causa</small></article>
           </div>
-          <section class="action-board" aria-label="Fila de investigação simulada"><div class="action-board-head"><div><span class="eyebrow">DA LEITURA À TRATATIVA</span><h3>Fila de investigação</h3><p>Ordenada por impacto e desvio da referência sintética. Responsáveis e prazos são sugestões para esta demonstração.</p></div><span class="action-demo">AÇÕES LOCAIS · SIMULAÇÃO</span></div><div id="action-queue" class="action-queue"></div><p class="action-footnote">Iniciar, concluir e reabrir alteram apenas o estado desta sessão no navegador. Nenhuma tarefa é enviada a uma operação.</p></section>
+          <section class="action-board" aria-label="Fila de investigação simulada"><div class="action-board-head"><div><span class="eyebrow">DA LEITURA À TRATATIVA</span><h3>Fila de investigação</h3><p>Ordenada por impacto e desvio da referência sintética. Responsáveis e prazos são sugestões para esta demonstração.</p></div><span class="action-demo">AÇÕES LOCAIS · SIMULAÇÃO</span></div><div id="action-queue" class="action-queue"></div><p class="action-footnote">Iniciar, concluir e reabrir alteram apenas o estado desta sessão no navegador. Nenhuma tarefa é enviada a uma operação.</p><details class="priority-method"><summary>Como esta prioridade é calculada?</summary><p>Pontuação = confirmações × maior valor entre 0,5 e taxa / referência sintética. É prioritária quando a pontuação é pelo menos 18 ou quando há 5 perdas com taxa de pelo menos 1,28× a referência; atenção quando a pontuação é pelo menos 5. A fila ordena por nível e pontuação. Referências e limites são regras ilustrativas, não metas validadas de uma operação.</p></details></section>
           <div class="analysis-grid">
             <section class="analysis-card"><div class="analysis-card-head"><div><span class="eyebrow">PRIORIZAÇÃO / 80%</span><h3>Pareto acumulado</h3></div><span id="analysis-pareto-caption" class="micro-caption">Participação das áreas</span></div><div class="analysis-pareto-head"><span>Área ou causa</span><span>Ocorrências</span><span>Acumulado</span></div><div id="analysis-pareto" class="analysis-pareto"></div><p class="analysis-note" id="analysis-pareto-note"></p></section>
             <section class="analysis-card decision-card"><div class="analysis-card-head"><div><span class="eyebrow">LEITURA PARA AÇÃO</span><h3>Diagnóstico da janela</h3></div></div><div id="analysis-readout" class="analysis-readout"></div><div class="scenario-box"><span>CENÁRIO ILUSTRATIVO</span><strong id="analysis-scenario">--</strong><p id="analysis-scenario-detail"></p></div><div id="analysis-forecast" class="analysis-forecast"><span>PROJEÇÃO DO MÊS</span><strong id="analysis-forecast-value">--</strong><small id="analysis-forecast-detail">Estimativa ilustrativa</small></div></section>
