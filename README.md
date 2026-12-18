@@ -23,6 +23,7 @@ O build é salvo em `docs/`. O site utiliza caminhos relativos e pode ser public
 ## O que a demonstração faz
 
 - Planta WebGL com câmera giratória, zoom, carrinhos, trabalhadores estilizados, esteiras e caixas animadas. Clique nos marcadores ou na planta para selecionar uma área.
+- Em navegadores sem WebGL, a planta conceitual aparece como referência com marcadores clicáveis; os indicadores continuam funcionando.
 - Recebimento, esteiras, backup/backlog, expedição e destino final. A seleção filtra KPIs, tendências, Pareto de causas e árvore.
 - Série sintética reproduzível de 30 dias em intervalos de uma hora. A cada atualização são acrescentadas remessas, alertas e confirmações simuladas.
 - Perdas confirmadas por área têm causas mutuamente exclusivas. O total do Pareto por área e por causa concilia com a árvore e com o KPI.

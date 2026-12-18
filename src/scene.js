@@ -98,8 +98,17 @@ function lamp(parent,x,z,color=0xffa852) {
 export function createPlant(container,{onSelect}) {
   let renderer;
   try {renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});} catch(err) {
-    container.innerHTML='<div class="webgl-fallback">Seu navegador não iniciou o 3D. Abra a referência visual no canto superior.</div>';
-    return {setSelection(){},update(){},reset(){},project(){return null;},dispose(){}};
+    // Pages can be opened in embedded browsers without WebGL. Keep the physical
+    // layout and all analytical interactions available in that environment.
+    container.innerHTML='<svg viewBox="0 185 1240 565" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%" aria-label="Planta de referência navegável"><image href="./reference-layout.png" x="0" y="0" width="1672" height="941"/></svg><div style="position:absolute;left:15px;top:71px;background:#0b1729d9;border:1px solid #46617a;border-radius:6px;padding:5px 8px;color:#b8c8d8;font-size:10px">Visualização de referência · selecione uma área</div>';
+    const anchors=[[-25,.19,.35],[-9,.38,.36],[5,.56,.32],[20,.74,.27],[35,.94,.25]];
+    return {setSelection(){},update(){},reset(){},project(position){
+      const anchor=anchors.find(([x])=>x===position[0]);
+      if(!anchor)return null;
+      const w=container.clientWidth,h=container.clientHeight;
+      const renderW=Math.min(w,h*1240/565),renderH=renderW*565/1240;
+      return {x:(w-renderW)/2+anchor[1]*renderW,y:(h-renderH)/2+anchor[2]*renderH,visible:true};
+    },dispose(){container.replaceChildren();}};
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
